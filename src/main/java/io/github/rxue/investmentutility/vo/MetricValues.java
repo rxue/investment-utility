@@ -28,6 +28,18 @@ public final class MetricValues {
         return values.get(metric);
     }
 
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof MetricValues other
+                && Objects.equals(securityId, other.securityId)
+                && values.equals(other.values);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(securityId, values);
+    }
+
     public static Comparator<MetricValues> comparatorBy(Metric metric) {
         return Comparator.comparing(mv -> (Comparable<Object>) mv.valueOf(metric),
                 Comparator.nullsLast(Comparator.naturalOrder()));
