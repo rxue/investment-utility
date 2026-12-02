@@ -8,7 +8,6 @@
 It currently provides:
 * **Market quotes** – fetches quote metrics of securities, such as company name, latest market price, trailing P/E and dividend yield, from Yahoo Finance. The latest market price can also be converted to a configured report currency.
 * **FX rates** – fetches foreign exchange rates published by the European Central Bank (ECB).
-* **Lots matching** – matches the sell trades of a security against its buy trades in FIFO order.
 * **Command line interface** – the `quotes` command prints the quote metrics of the given ticker symbols as a table, optionally sorted by one of the metrics.
 
 ## Example
