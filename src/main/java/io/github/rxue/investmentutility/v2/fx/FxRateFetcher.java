@@ -4,6 +4,7 @@ import io.github.rxue.investmentutility.v2.util.DailyValue;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.InclusiveDateRange;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface FxRateFetcher {
@@ -13,5 +14,13 @@ public interface FxRateFetcher {
      * @param inclusiveDateRange the inclusive date range
      * @return
      */
-    Result<List<DailyValue<Double>>> fetchRateFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange);
+    Result<List<DailyValue<Double>>> fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange);
+    default Result<DailyValue<Double>> fetchRateFromEuroTo(String quoteCurrency, LocalDate date) {
+        Result<List<DailyValue<Double>>> result = fetchRatesFromEuroTo(quoteCurrency, new InclusiveDateRange(date.minusDays(7), date));
+        return switch (result) {
+          case Result.Success(List<DailyValue<Double>> dailyValues) -> new Result.Success<>(dailyValues.get(dailyValues.size()-1));
+          case Result.ResponseError f -> f;
+          case Result.TechnicalError t -> t;
+        };
+    }
 }

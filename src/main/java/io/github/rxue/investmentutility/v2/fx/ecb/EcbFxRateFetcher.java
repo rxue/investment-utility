@@ -16,12 +16,15 @@ import java.util.Map;
 
 public class EcbFxRateFetcher implements FxRateFetcher {
     private final EcbExchangeRateFetcher exchangeRateFetcher;
-    public EcbFxRateFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
+    private EcbFxRateFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
         exchangeRateFetcher = new EcbExchangeRateFetcher(httpClient, objectMapper);
+    }
+    public EcbFxRateFetcher(HttpClient httpClient) {
+        this(httpClient, new ObjectMapper());
     }
 
     @Override
-    public Result<List<DailyValue<Double>>> fetchRateFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) {
+    public Result<List<DailyValue<Double>>> fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) {
         try {
             LocalDate startDate = inclusiveDateRange.from();
             ExchangeRates exchangeRates = exchangeRateFetcher.fetch(quoteCurrency, startDate, inclusiveDateRange.to());

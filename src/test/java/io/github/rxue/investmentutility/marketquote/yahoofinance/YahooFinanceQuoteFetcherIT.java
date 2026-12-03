@@ -17,8 +17,7 @@ import java.util.SequencedSet;
 
 import io.github.rxue.investmentutility.vo.NumberWithFormat;
 
-import static io.github.rxue.investmentutility.marketquote.QuoteMetric.DIVIDEND_YIELD;
-import static io.github.rxue.investmentutility.marketquote.QuoteMetric.REGULAR_MARKET_PRICE;
+import static io.github.rxue.investmentutility.marketquote.QuoteMetric.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class YahooFinanceQuoteFetcherIT {
@@ -27,13 +26,15 @@ public class YahooFinanceQuoteFetcherIT {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
-    private final QuoteFetcher searchService = new YahooFinanceQuoteFetcher(httpClient,"EUR");
+    private final QuoteFetcher quoteFetcher = new YahooFinanceQuoteFetcher(httpClient,"EUR");
 
     @Test
     void findMetricValues_latestMarketPriceAndDividendYield() {
-        SequencedSet<QuoteMetric> quoteMetrics = new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE, DIVIDEND_YIELD));
+        SequencedSet<QuoteMetric> quoteMetrics = new LinkedHashSet<>(
+                List.of(REGULAR_MARKET_PRICE, DIVIDEND_YIELD, REGULAR_MARKET_PRICE_IN_REPORT_CURRENCY)
+        );
 
-        Map<QuoteMetric, Comparable<?>> values = searchService.fetch("AAPL", quoteMetrics);
+        Map<QuoteMetric, Comparable<?>> values = quoteFetcher.fetch("AAPL", quoteMetrics);
 
         assertEquals(quoteMetrics, values.keySet());
         QuotePrice latestMarketQuotePrice = (QuotePrice) values.get(REGULAR_MARKET_PRICE);
@@ -42,6 +43,21 @@ public class YahooFinanceQuoteFetcherIT {
         // the dividend yield is a fraction, e.g. 0.004 for 0.4%
         BigDecimal dividendYield = ((NumberWithFormat) values.get(DIVIDEND_YIELD)).value();
         assertTrue(dividendYield.signum() > 0 && dividendYield.compareTo(BigDecimal.ONE) < 0, "dividend yield should be between 0 and 1 but was " + dividendYield);
+        //price in report currency, which is converted by using the fetched fx rate
+        BigDecimal regularMarketPriceInReportCurrency = ((QuotePrice) values.get(REGULAR_MARKET_PRICE_IN_REPORT_CURRENCY)).value();
+        assertTrue(regularMarketPriceInReportCurrency.signum() > 0, "price in report currency (EURO) should be between 0 and 1 but was " + regularMarketPriceInReportCurrency);
+    }
+
+    @Test
+    void findMetricValues_latestMarketPriceInReportCurrency_for_finnish_stock() {
+        SequencedSet<QuoteMetric> quoteMetrics = new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE_IN_REPORT_CURRENCY));
+
+        Map<QuoteMetric, Comparable<?>> values = quoteFetcher.fetch("ELISA.HE", quoteMetrics);
+
+        //price in report currency, which is converted by using the fetched fx rate
+        BigDecimal regularMarketPriceInReportCurrency = ((QuotePrice) values.get(REGULAR_MARKET_PRICE_IN_REPORT_CURRENCY)).value();
+        assertTrue(regularMarketPriceInReportCurrency.signum() > 0, "price in report currency (EURO) should be between 0 and 1 but was " + regularMarketPriceInReportCurrency);
+
     }
 
 }

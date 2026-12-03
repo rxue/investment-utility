@@ -1,11 +1,12 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance;
 
-import io.github.rxue.investmentutility.fx.FxRateFetcher;
-import io.github.rxue.investmentutility.fx.ecb.ECBFxRateFetcher;
+import io.github.rxue.investmentutility.v2.fx.FxRateFetcher;
+import io.github.rxue.investmentutility.v2.fx.ecb.EcbFxRateFetcher;
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.marketquote.QuoteFetcher;
+import io.github.rxue.investmentutility.v2.util.DailyValue;
+import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.vo.NumberWithFormat;
-import io.github.rxue.investmentutility.vo.Pair;
 import io.github.rxue.investmentutility.vo.QuotePrice;
 
 import java.io.IOException;
@@ -34,7 +35,7 @@ public class YahooFinanceQuoteFetcher implements QuoteFetcher {
                 .build();
     }
     public YahooFinanceQuoteFetcher(HttpClient httpClient, String reportCurrency) {
-        this(new V10QuoteSummaryFetcher(httpClient), new ECBFxRateFetcher(httpClient), reportCurrency);
+        this(new V10QuoteSummaryFetcher(httpClient), new EcbFxRateFetcher(httpClient), reportCurrency);
     }
     YahooFinanceQuoteFetcher(V10QuoteSummaryFetcher v10QuoteSummaryFetcher, FxRateFetcher fxRateFetcher, String reportCurrency) {
         this.v10QuoteSummaryFetcher = v10QuoteSummaryFetcher;
@@ -61,22 +62,28 @@ public class YahooFinanceQuoteFetcher implements QuoteFetcher {
     }
 
     private Comparable<?> getQuoteMetricValue(QuoteMetric quoteMetric, Map<YahooMetric,Object> yahooMetricValues) {
+        final String currency = (String) yahooMetricValues.get(YahooMetric.CURRENCY);
         return switch(quoteMetric) {
             case COMPANY_NAME -> (String) yahooMetricValues.get(YahooMetric.LONG_NAME);
             case REGULAR_MARKET_PRICE -> {
                 BigDecimal priceValue = ((NumberWithFormat) yahooMetricValues.get(YahooMetric.REGULAR_MARKET_PRICE)).value();
-                yield new QuotePrice(priceValue, (String) yahooMetricValues.get(YahooMetric.CURRENCY));
-            }
-            case REGULAR_MARKET_PRICE_IN_REPORT_CURRENCY -> {
-                BigDecimal priceValue = ((NumberWithFormat) yahooMetricValues.get(YahooMetric.REGULAR_MARKET_PRICE)).value();
-                String originalCurrency = (String) yahooMetricValues.get(YahooMetric.CURRENCY);
-                Pair<LocalDate,BigDecimal> fxRateOnDate = fxRateFetcher.fetchRate(reportCurrency, originalCurrency, LocalDate.now());
-                yield new QuotePrice(priceValue.divide(fxRateOnDate.right(), 4, RoundingMode.HALF_EVEN), reportCurrency);
+                yield new QuotePrice(priceValue, currency);
             }
             case REGULAR_MARKET_CHANGE_PERCENT -> (NumberWithFormat) yahooMetricValues.get(YahooMetric.REGULAR_MARKET_CHANGE_PERCENT);
             case TRAILING_PE -> (NumberWithFormat) yahooMetricValues.get(YahooMetric.TRAILING_PE);
             case DIVIDEND_YIELD -> (NumberWithFormat) yahooMetricValues.get(YahooMetric.DIVIDEND_YIELD);
             case DIVIDEND_PAYOUT_RATIO -> (NumberWithFormat) yahooMetricValues.get(YahooMetric.DIVIDEND_PAYOUT_RATIO);
+            case REGULAR_MARKET_PRICE_IN_REPORT_CURRENCY -> {
+                BigDecimal priceValue = ((NumberWithFormat) yahooMetricValues.get(YahooMetric.REGULAR_MARKET_PRICE)).value();
+                if (!Objects.equals(currency, reportCurrency)) {
+                    Result<DailyValue<Double>> fxRateResult = fxRateFetcher.fetchRateFromEuroTo(currency, LocalDate.now());
+                    yield switch(fxRateResult) {
+                        case Result.Success(DailyValue<Double> dailyValue) -> new QuotePrice(priceValue.divide(BigDecimal.valueOf(dailyValue.value()), 4, RoundingMode.HALF_EVEN), reportCurrency);
+                        case Result.ResponseError f -> null;
+                        case Result.TechnicalError t -> null;
+                    };
+                } else yield new QuotePrice(priceValue, reportCurrency);
+            }
         };
     }
 
