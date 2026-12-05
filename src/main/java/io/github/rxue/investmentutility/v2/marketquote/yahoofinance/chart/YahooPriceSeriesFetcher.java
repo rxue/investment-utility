@@ -1,6 +1,5 @@
 package io.github.rxue.investmentutility.v2.marketquote.yahoofinance.chart;
 
-import io.github.rxue.investmentutility.v2.fx.FxRateFetcher;
 import io.github.rxue.investmentutility.v2.marketquote.PriceSeriesFetcher;
 import io.github.rxue.investmentutility.v2.marketquote.DailyPriceSeries;
 import io.github.rxue.investmentutility.v2.util.Result;

@@ -1,0 +1,12 @@
+package io.github.rxue.investmentutility.v2.marketquote;
+
+import io.github.rxue.investmentutility.vo.Metric;
+
+public enum QuoteMetric implements Metric {
+    REGULAR_MARKET_PRICE,REGULAR_MARKET_CHANGE_PERCENT;
+
+    @Override
+    public String label() {
+        return toString();
+    }
+}

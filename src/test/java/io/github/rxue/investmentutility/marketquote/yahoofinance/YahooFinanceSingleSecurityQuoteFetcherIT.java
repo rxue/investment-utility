@@ -20,7 +20,7 @@ import io.github.rxue.investmentutility.vo.NumberWithFormat;
 import static io.github.rxue.investmentutility.marketquote.QuoteMetric.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class YahooFinanceQuoteFetcherIT {
+public class YahooFinanceSingleSecurityQuoteFetcherIT {
     private final HttpClient httpClient = HttpClient.newBuilder()
             .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
             .followRedirects(HttpClient.Redirect.NORMAL)
