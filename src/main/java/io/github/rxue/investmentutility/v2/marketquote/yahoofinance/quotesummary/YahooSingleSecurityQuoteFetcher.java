@@ -1,6 +1,7 @@
 package io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummary;
 
 import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
+import io.github.rxue.investmentutility.v2.marketquote.QuotePrice;
 import io.github.rxue.investmentutility.v2.marketquote.SingleSecurityQuoteFetcher;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.FormattedNumber;
@@ -60,7 +61,8 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
                 double rawValue = regularMarketPrice.path("raw").doubleValue();
                 String fmt = regularMarketPrice.path("fmt").asString();
                 JsonNode currency = root.at(priceModulePath + "/currency");
-                yield new FormattedNumber(rawValue, fmt + " " + currency.asString());
+                FormattedNumber priceValue = new FormattedNumber(rawValue, fmt);
+                yield new QuotePrice(priceValue, currency.asString());
             }
             case REGULAR_MARKET_CHANGE_PERCENT -> {
                 JsonNode regularMarketPrice = root.at(priceModulePath + "/regularMarketChangePercent");
