@@ -1,6 +1,7 @@
 package io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummary;
 
 import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
+import io.github.rxue.investmentutility.v2.marketquote.QuotePrice;
 import io.github.rxue.investmentutility.v2.marketquote.SingleSecurityQuoteFetcher;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.FormattedNumber;
@@ -45,7 +46,9 @@ class YahooSingleSecurityQuoteFetcherIT {
         assertEquals(List.copyOf(quoteMetrics), List.copyOf(values.sequencedKeySet()));
 
         // live figures: only their shape can be checked, such as {"raw": 28.85, "fmt": "28.85"}
-        FormattedNumber regularMarketPrice = (FormattedNumber) values.get(REGULAR_MARKET_PRICE);
+        QuotePrice quotePrice = (QuotePrice) values.get(REGULAR_MARKET_PRICE);
+        assertEquals("USD", quotePrice.currency());
+        FormattedNumber regularMarketPrice = quotePrice.formattedNumber();
         assertTrue(regularMarketPrice.rawValue() > 0, "non-positive price: " + regularMarketPrice);
         assertEquals(regularMarketPrice.rawValue(), Double.parseDouble(regularMarketPrice.formatted().replace(",", "")), .005,
                 "fmt does not match raw: " + regularMarketPrice);
