@@ -33,7 +33,7 @@ class YahooSingleSecurityQuoteFetcherIT {
             new YahooSingleSecurityQuoteFetcher(httpClient, new ObjectMapper());
 
     @Test
-    void fetch() {
+    void fetch_us_stock() {
         SequencedSet<QuoteMetric> quoteMetrics =
                 new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE, REGULAR_MARKET_CHANGE_PERCENT, REGULAR_MARKET_PRICE_IN_EURO));
 
@@ -71,5 +71,23 @@ class YahooSingleSecurityQuoteFetcherIT {
         // a loose sanity check on the implied EUR/USD rate, not on its exact value
         double impliedRate = regularMarketPrice.rawValue() / regularMarketPriceInEuro.rawValue();
         assertTrue(impliedRate > 0.5 && impliedRate < 2, "implausible EUR/USD rate " + impliedRate + ": " + regularMarketPriceInEuro);
+    }
+    @Test
+    void fetch_regular_market_price_in_euro_for_euro_stock() {
+        SequencedSet<QuoteMetric> quoteMetrics =
+                new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE_IN_EURO));
+
+        Result<SequencedMap<QuoteMetric, Comparable<?>>> result = fetcher.fetch("ELISA.HE", quoteMetrics);
+
+        SequencedMap<QuoteMetric, Comparable<?>> values = switch (result) {
+            case Result.Success<SequencedMap<QuoteMetric, Comparable<?>>>(SequencedMap<QuoteMetric, Comparable<?>> value) -> value;
+            default -> fail("expected a success but got " + result);
+        };
+        // the metrics come back in the requested order
+        assertEquals(List.copyOf(quoteMetrics), List.copyOf(values.sequencedKeySet()));
+
+        // live figures: only their shape can be checked, such as {"raw": 28.85, "fmt": "28.85"}
+        FormattedNumber priceInEuro = (FormattedNumber) values.get(REGULAR_MARKET_PRICE_IN_EURO);
+        assertNotNull(priceInEuro);
     }
 }

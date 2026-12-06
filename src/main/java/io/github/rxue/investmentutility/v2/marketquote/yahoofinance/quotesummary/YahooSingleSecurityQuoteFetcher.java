@@ -23,7 +23,7 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
     private final V10QuoteSummaryFetcher quoteSummaryFetcher;
     private final ObjectMapper objectMapper;
     private final FxRateFetcher fxRateFetcher;
-    private YahooSingleSecurityQuoteFetcher(V10QuoteSummaryFetcher quoteSummaryFetcher, FxRateFetcher fxRateFetcher, ObjectMapper objectMapper) {
+    YahooSingleSecurityQuoteFetcher(V10QuoteSummaryFetcher quoteSummaryFetcher, FxRateFetcher fxRateFetcher, ObjectMapper objectMapper) {
         this.quoteSummaryFetcher = quoteSummaryFetcher;
         this.fxRateFetcher = fxRateFetcher;
         this.objectMapper = objectMapper;
@@ -45,14 +45,13 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
         Result<String> quoteSummary = quoteSummaryFetcher.fetch(securityId, modules);
         return switch(quoteSummary) {
             case Result.Success<String>(String jsonString) -> {
-                SequencedMap<QuoteMetric, Comparable<?>> valueByMetric = null;
+                final JsonNode root = objectMapper.readTree(jsonString);
                 try {
-                    valueByMetric = to(jsonString, quoteMetrics);
+                    yield new Result.Success<>(getResult(root, quoteMetrics));
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    yield new Result.TechnicalError<>("Task canceled", e);
+                    yield new Result.TechnicalError<>("Task aborted during fx rate fetch",e);
                 }
-                yield new Result.Success<>(valueByMetric);
             }
             case Result.ResponseError r -> r;
             case Result.TechnicalError e -> e;
@@ -65,24 +64,20 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
                  REGULAR_MARKET_PRICE_IN_EURO -> "price";
             };
     }
-    private SequencedMap<QuoteMetric,Comparable<?>> to(String jsonString, SequencedSet<QuoteMetric> quoteMetrics) throws InterruptedException {
-        JsonNode root = objectMapper.readTree(jsonString);
+    private SequencedMap<QuoteMetric,Comparable<?>> getResult(JsonNode root, SequencedSet<QuoteMetric> quoteMetrics) throws InterruptedException {
         SequencedMap<QuoteMetric,Comparable<?>> result = new LinkedHashMap<>();
         QuotePrice regularMarketPrice = null;
+        QuoteSummaryJsonParser jsonParser = new QuoteSummaryJsonParser(root);
         for (QuoteMetric metric : quoteMetrics) {
-            final String priceModulePath = "/quoteSummary/result/0/price";
             Comparable<?> value = switch (metric) {
-                case REGULAR_MARKET_PRICE -> regularMarketPrice = getRegularMarketPrice(root);
-                case REGULAR_MARKET_CHANGE_PERCENT -> {
-                    JsonNode regularMarketChangePercentNode = root.at(priceModulePath + "/regularMarketChangePercent");
-                    double rawValue = regularMarketChangePercentNode.path("raw").doubleValue();
-                    String fmt = regularMarketChangePercentNode.path("fmt").asString();
-                    yield new FormattedNumber(rawValue, fmt);
-                }
+                case REGULAR_MARKET_PRICE -> regularMarketPrice = (QuotePrice) jsonParser.getMetricValue(metric);
+                case REGULAR_MARKET_CHANGE_PERCENT -> jsonParser.getMetricValue(metric);
                 case REGULAR_MARKET_PRICE_IN_EURO -> {
                     if (regularMarketPrice == null) {
-                        regularMarketPrice = getRegularMarketPrice(root);
+                        regularMarketPrice = (QuotePrice) jsonParser.getMetricValue(QuoteMetric.REGULAR_MARKET_PRICE);
                     }
+                    if ("EUR".equals(regularMarketPrice.currency()))
+                        yield regularMarketPrice.formattedNumber();
                     DailyValue<Double> fxRate;
                     try {
                         fxRate = fxRateFetcher.fetchRateFromEuroToOrThrow(regularMarketPrice.currency(), LocalDate.now());
@@ -97,14 +92,42 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
         }
         return Collections.unmodifiableSequencedMap(result);
     }
-    private static QuotePrice getRegularMarketPrice(JsonNode root) {
-        final String priceModulePath = "/quoteSummary/result/0/price";
-        JsonNode priceNode = root.at(priceModulePath + "/regularMarketPrice");
-        double rawValue = priceNode.path("raw").doubleValue();
-        String fmt = priceNode.path("fmt").asString();
-        JsonNode currency = root.at(priceModulePath + "/currency");
-        FormattedNumber priceValue = new FormattedNumber(rawValue, fmt);
-        return new QuotePrice(priceValue, currency.asString());
+    private static class QuoteSummaryJsonParser {
+        private final JsonNode root;
+        public QuoteSummaryJsonParser(JsonNode root) {
+            this.root = root;
+        }
+
+        /**
+         * Make each program do one thing well
+         *
+         * @param quoteMetric
+         * @return
+         */
+        Comparable<?> getMetricValue(QuoteMetric quoteMetric) {
+            switch(quoteMetric) {
+                case REGULAR_MARKET_PRICE:
+                    return getRegularMarketPrice();
+                case REGULAR_MARKET_CHANGE_PERCENT:
+                    final String priceModulePath = "/quoteSummary/result/0/price";
+                    JsonNode regularMarketChangePercentNode = root.at(priceModulePath + "/regularMarketChangePercent");
+                    double rawValue = regularMarketChangePercentNode.path("raw").doubleValue();
+                    String fmt = regularMarketChangePercentNode.path("fmt").asString();
+                    return new FormattedNumber(rawValue, fmt);
+                default:
+                    throw new IllegalStateException();
+            }
+        }
+        private QuotePrice getRegularMarketPrice() {
+            final String priceModulePath = "/quoteSummary/result/0/price";
+            JsonNode priceNode = root.at(priceModulePath + "/regularMarketPrice");
+            double rawValue = priceNode.path("raw").doubleValue();
+            String fmt = priceNode.path("fmt").asString();
+            JsonNode currency = root.at(priceModulePath + "/currency");
+            FormattedNumber priceValue = new FormattedNumber(rawValue, fmt);
+            return new QuotePrice(priceValue, currency.asString());
+        }
     }
+
 
 }
