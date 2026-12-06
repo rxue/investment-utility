@@ -21,8 +21,8 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
         this.quoteSummaryFetcher = quoteSummaryFetcher;
         this.objectMapper = objectMapper;
     }
-    public YahooSingleSecurityQuoteFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
-        this(new V10QuoteSummaryFetcher(httpClient), objectMapper);
+    public YahooSingleSecurityQuoteFetcher(HttpClient httpClient) {
+        this(new V10QuoteSummaryFetcher(httpClient), new ObjectMapper());
     }
 
     @Override

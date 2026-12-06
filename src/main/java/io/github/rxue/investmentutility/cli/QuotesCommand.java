@@ -144,7 +144,7 @@ public class QuotesCommand implements Callable<Integer> {
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
-        return new YahooSingleSecurityQuoteFetcher(httpClient, new ObjectMapper());
+        return new YahooSingleSecurityQuoteFetcher(httpClient);
     }
 
     /**
