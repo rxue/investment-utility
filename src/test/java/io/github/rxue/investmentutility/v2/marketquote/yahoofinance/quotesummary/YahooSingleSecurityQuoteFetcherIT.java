@@ -19,6 +19,7 @@ import java.util.SequencedSet;
 
 import static io.github.rxue.investmentutility.v2.marketquote.QuoteMetric.REGULAR_MARKET_CHANGE_PERCENT;
 import static io.github.rxue.investmentutility.v2.marketquote.QuoteMetric.REGULAR_MARKET_PRICE;
+import static io.github.rxue.investmentutility.v2.marketquote.QuoteMetric.REGULAR_MARKET_PRICE_IN_EURO;
 import static org.junit.jupiter.api.Assertions.*;
 
 class YahooSingleSecurityQuoteFetcherIT {
@@ -29,12 +30,12 @@ class YahooSingleSecurityQuoteFetcherIT {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
     private final SingleSecurityQuoteFetcher fetcher =
-            new YahooSingleSecurityQuoteFetcher(new V10QuoteSummaryFetcher(httpClient), new ObjectMapper());
+            new YahooSingleSecurityQuoteFetcher(httpClient, new ObjectMapper());
 
     @Test
-    void fetch_regularMarketPrice_and_regularMarketChangePercent() {
+    void fetch() {
         SequencedSet<QuoteMetric> quoteMetrics =
-                new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE, REGULAR_MARKET_CHANGE_PERCENT));
+                new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE, REGULAR_MARKET_CHANGE_PERCENT, REGULAR_MARKET_PRICE_IN_EURO));
 
         Result<SequencedMap<QuoteMetric, Comparable<?>>> result = fetcher.fetch("PFE", quoteMetrics);
 
@@ -60,5 +61,15 @@ class YahooSingleSecurityQuoteFetcherIT {
         assertEquals(regularMarketChangePercent.rawValue() * 100,
                 Double.parseDouble(changePercentFmt.substring(0, changePercentFmt.length() - 1)), .005,
                 "fmt does not match raw: " + regularMarketChangePercent);
+
+        // the USD price converted with the latest ECB rate, rounded to 2 decimals, such as {"raw": 24.71, "fmt": "24.71"}
+        FormattedNumber regularMarketPriceInEuro = (FormattedNumber) values.get(REGULAR_MARKET_PRICE_IN_EURO);
+        assertTrue(regularMarketPriceInEuro.formatted().matches("\\d+\\.\\d{2}"),
+                "fmt is not rounded to 2 decimals: " + regularMarketPriceInEuro);
+        assertEquals(regularMarketPriceInEuro.rawValue(), Double.parseDouble(regularMarketPriceInEuro.formatted()),
+                "fmt does not match raw: " + regularMarketPriceInEuro);
+        // a loose sanity check on the implied EUR/USD rate, not on its exact value
+        double impliedRate = regularMarketPrice.rawValue() / regularMarketPriceInEuro.rawValue();
+        assertTrue(impliedRate > 0.5 && impliedRate < 2, "implausible EUR/USD rate " + impliedRate + ": " + regularMarketPriceInEuro);
     }
 }

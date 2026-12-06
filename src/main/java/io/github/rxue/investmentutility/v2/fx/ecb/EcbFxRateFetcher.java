@@ -16,7 +16,7 @@ import java.util.Map;
 
 public class EcbFxRateFetcher implements FxRateFetcher {
     private final EcbExchangeRateFetcher exchangeRateFetcher;
-    private EcbFxRateFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
+    public EcbFxRateFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
         exchangeRateFetcher = new EcbExchangeRateFetcher(httpClient, objectMapper);
     }
     public EcbFxRateFetcher(HttpClient httpClient) {
@@ -26,9 +26,7 @@ public class EcbFxRateFetcher implements FxRateFetcher {
     @Override
     public Result<List<DailyValue<Double>>> fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) {
         try {
-            LocalDate startDate = inclusiveDateRange.from();
-            ExchangeRates exchangeRates = exchangeRateFetcher.fetch(quoteCurrency, startDate, inclusiveDateRange.to());
-            return new Result.Success<>(toValueSeries(exchangeRates, inclusiveDateRange.to()));
+            return new Result.Success<>(fetchRatesFromEuroToOrThrow(quoteCurrency, inclusiveDateRange));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return new Result.TechnicalError<>("Task canceled", e);
@@ -36,6 +34,14 @@ public class EcbFxRateFetcher implements FxRateFetcher {
             return new Result.TechnicalError<>("Network connection error", e);
         }
     }
+
+    @Override
+    public List<DailyValue<Double>> fetchRatesFromEuroToOrThrow(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException,InterruptedException{
+        LocalDate startDate = inclusiveDateRange.from();
+        ExchangeRates exchangeRates = exchangeRateFetcher.fetch(quoteCurrency, startDate, inclusiveDateRange.to());
+        return toValueSeries(exchangeRates, inclusiveDateRange.to());
+    }
+
     private List<DailyValue<Double>> toValueSeries(ExchangeRates exchangeRates, LocalDate inclusiveEndDate) {
         LocalDate[] dates = exchangeRates.structure().observationValues().stream()
                 .map(ExchangeRates.Structure.ObservationValue::id)
