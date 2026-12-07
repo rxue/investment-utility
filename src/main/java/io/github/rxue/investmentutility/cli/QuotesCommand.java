@@ -1,10 +1,14 @@
 package io.github.rxue.investmentutility.cli;
 
 import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
-import io.github.rxue.investmentutility.v2.marketquote.SingleSecurityQuoteFetcher;
-import io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummary.YahooSingleSecurityQuoteFetcher;
-import io.github.rxue.investmentutility.v2.util.Result;
+import io.github.rxue.investmentutility.v2.marketquote.SecurityQuoteFetcher;
+import io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummary.YahooSecurityQuoteFetcher;
+import io.github.rxue.investmentutility.v2.util.ErrorResult;
+import io.github.rxue.investmentutility.v2.util.ErrorResult.ResponseErrorResult;
+import io.github.rxue.investmentutility.v2.util.ErrorResult.TechnicalErrorResult;
 import io.github.rxue.investmentutility.v2.vo.FormattedNumber;
+import io.github.rxue.investmentutility.v2.vo.MetricValues;
+import io.github.rxue.investmentutility.v2.vo.Pair;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import picocli.CommandLine.Command;
@@ -13,7 +17,6 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.ParameterException;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
-import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -25,9 +28,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -50,13 +50,6 @@ public class QuotesCommand implements Callable<Integer> {
             description = "Metric to sort the result ascending by, must be one of METRICS")
     private QuoteMetric sortBy;
 
-    @Option(names = "--concurrent",
-            description = "Fetch the ticker symbols concurrently using an executor service")
-    private boolean concurrent;
-
-    private record SecurityQuote(String tickerSymbol, SequencedMap<QuoteMetric, Comparable<?>> values) {
-    }
-
     @Override
     public Integer call() {
         if (sortBy != null && !metrics.contains(sortBy)) {
@@ -64,26 +57,14 @@ public class QuotesCommand implements Callable<Integer> {
         }
         SequencedSet<String> tickerSymbolSet = tickerSymbols();
         long findStartNanos = System.nanoTime();
-        SequencedMap<String, Result<SequencedMap<QuoteMetric, Comparable<?>>>> results = fetchAll(tickerSymbolSet);
+        Pair<List<ErrorResult<MetricValues>>, List<MetricValues>> errorsAndQuotes = newFetcher().fetch(tickerSymbolSet, metrics);
         double findSeconds = (System.nanoTime() - findStartNanos) / 1_000_000_000.0;
 
-        PrintWriter err = spec.commandLine().getErr();
-        List<SecurityQuote> securityQuotes = new ArrayList<>();
-        results.forEach((tickerSymbol, result) -> {
-            switch (result) {
-                case Result.Success(var values) -> securityQuotes.add(new SecurityQuote(tickerSymbol, values));
-                case Result.ResponseError(int statusCode, String description) ->
-                        err.println(tickerSymbol + ": Yahoo answered " + statusCode + ": " + description);
-                case Result.TechnicalError(String description, Throwable cause) ->
-                        err.println(tickerSymbol + ": " + description + ": " + cause);
-            }
-        });
+        List<ErrorResult<MetricValues>> errors = errorsAndQuotes.left();
+        List<MetricValues> securityQuotes = new ArrayList<>(errorsAndQuotes.right());
+        printErrors(tickerSymbolSet, securityQuotes, errors);
         if (sortBy != null) {
-            @SuppressWarnings("unchecked")
-            Comparator<SecurityQuote> comparator = Comparator.comparing(
-                    (SecurityQuote securityQuote) -> (Comparable<Object>) securityQuote.values().get(sortBy),
-                    Comparator.nullsLast(Comparator.naturalOrder()));
-            securityQuotes.sort(comparator);
+            securityQuotes.sort(MetricValues.comparatorBy(sortBy));
         }
 
         List<String> labels = new ArrayList<>(List.of("Symbol"));
@@ -99,12 +80,36 @@ public class QuotesCommand implements Callable<Integer> {
         out.printf(rowFormat, labels.toArray());
         rows.forEach(row -> out.printf(rowFormat, row.toArray()));
         out.printf("Fetched in %.3f seconds%n", findSeconds);
-        return securityQuotes.size() == results.size() ? 0 : 1;
+        return errors.isEmpty() ? 0 : 1;
     }
 
-    private static List<String> toRow(SecurityQuote securityQuote) {
-        List<String> row = new ArrayList<>(List.of(securityQuote.tickerSymbol()));
-        securityQuote.values().values().forEach(value -> row.add(display(value)));
+    /**
+     * An error does not carry its ticker symbol. The failed ticker symbols are those without fetched quotes, and the
+     * errors come in the order of the ticker symbols, so the n-th error belongs to the n-th failed ticker symbol.
+     */
+    private void printErrors(SequencedSet<String> tickerSymbols, List<MetricValues> securityQuotes,
+                             List<ErrorResult<MetricValues>> errors) {
+        Set<String> fetchedTickerSymbols = securityQuotes.stream()
+                .map(MetricValues::getSecurityId)
+                .collect(Collectors.toSet());
+        Iterator<String> failedTickerSymbols = tickerSymbols.stream()
+                .filter(tickerSymbol -> !fetchedTickerSymbols.contains(tickerSymbol))
+                .iterator();
+        PrintWriter err = spec.commandLine().getErr();
+        for (ErrorResult<MetricValues> error : errors) {
+            String tickerSymbol = failedTickerSymbols.hasNext() ? failedTickerSymbols.next() : "?";
+            switch (error) {
+                case ResponseErrorResult(int statusCode, String description) ->
+                        err.println(tickerSymbol + ": Yahoo answered " + statusCode + ": " + description);
+                case TechnicalErrorResult(String description, Throwable cause) ->
+                        err.println(tickerSymbol + ": " + description + ": " + cause);
+            }
+        }
+    }
+
+    private static List<String> toRow(MetricValues metricValues) {
+        List<String> row = new ArrayList<>(List.of(metricValues.getSecurityId()));
+        metricValues.values().forEach(value -> row.add(display(value)));
         return row;
     }
 
@@ -113,38 +118,16 @@ public class QuotesCommand implements Callable<Integer> {
     }
 
     /**
-     * @return the result of every ticker symbol, in the given order
+     * @return a fetcher whose HTTP client keeps the cookie that Yahoo's crumb is bound to; the crumb is shared by
+     * all fetches
      */
-    private SequencedMap<String, Result<SequencedMap<QuoteMetric, Comparable<?>>>> fetchAll(SequencedSet<String> tickerSymbols) {
-        SingleSecurityQuoteFetcher fetcher = newFetcher();
-        SequencedMap<String, Result<SequencedMap<QuoteMetric, Comparable<?>>>> results = new LinkedHashMap<>();
-        if (!concurrent) {
-            tickerSymbols.forEach(tickerSymbol -> results.put(tickerSymbol, fetcher.fetch(tickerSymbol, metrics)));
-            return results;
-        }
-        SequencedMap<String, Future<Result<SequencedMap<QuoteMetric, Comparable<?>>>>> futures = new LinkedHashMap<>();
-        // close() waits for all submitted fetches to finish
-        try (ExecutorService executor = Executors.newFixedThreadPool(10)) {
-            tickerSymbols.forEach(tickerSymbol ->
-                    futures.put(tickerSymbol, executor.submit(() -> fetcher.fetch(tickerSymbol, metrics))));
-        }
-        futures.forEach((tickerSymbol, future) -> results.put(tickerSymbol,
-                future.state() == Future.State.SUCCESS ? future.resultNow()
-                        : new Result.TechnicalError<>("Fetch failed", future.exceptionNow())));
-        return results;
-    }
-
-    /**
-     * @return a fetcher whose HTTP client keeps the cookie that Yahoo's crumb is bound to; it is thread safe, the
-     * crumb is shared by all fetches
-     */
-    private static SingleSecurityQuoteFetcher newFetcher() {
+    private static SecurityQuoteFetcher newFetcher() {
         HttpClient httpClient = HttpClient.newBuilder()
                 .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
-        return new YahooSingleSecurityQuoteFetcher(httpClient);
+        return new YahooSecurityQuoteFetcher(httpClient);
     }
 
     /**

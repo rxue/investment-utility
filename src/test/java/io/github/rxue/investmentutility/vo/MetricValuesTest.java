@@ -1,6 +1,7 @@
 package io.github.rxue.investmentutility.vo;
 
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
+import io.github.rxue.investmentutility.v2.vo.MetricValues;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

@@ -2,9 +2,9 @@ package io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummar
 
 import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.v2.marketquote.QuotePrice;
-import io.github.rxue.investmentutility.v2.marketquote.SingleSecurityQuoteFetcher;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.FormattedNumber;
+import io.github.rxue.investmentutility.v2.vo.MetricValues;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
@@ -14,7 +14,6 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.SequencedMap;
 import java.util.SequencedSet;
 
 import static io.github.rxue.investmentutility.v2.marketquote.QuoteMetric.REGULAR_MARKET_CHANGE_PERCENT;
@@ -29,7 +28,7 @@ class YahooSingleSecurityQuoteFetcherIT {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(Duration.ofSeconds(10))
             .build();
-    private final SingleSecurityQuoteFetcher fetcher =
+    private final YahooSingleSecurityQuoteFetcher fetcher =
             new YahooSingleSecurityQuoteFetcher(httpClient, new ObjectMapper());
 
     @Test
@@ -37,17 +36,18 @@ class YahooSingleSecurityQuoteFetcherIT {
         SequencedSet<QuoteMetric> quoteMetrics =
                 new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE, REGULAR_MARKET_CHANGE_PERCENT, REGULAR_MARKET_PRICE_IN_EURO));
 
-        Result<SequencedMap<QuoteMetric, Comparable<?>>> result = fetcher.fetch("PFE", quoteMetrics);
+        Result<MetricValues> result = fetcher.fetch("PFE", quoteMetrics);
 
-        SequencedMap<QuoteMetric, Comparable<?>> values = switch (result) {
-            case Result.Success<SequencedMap<QuoteMetric, Comparable<?>>>(SequencedMap<QuoteMetric, Comparable<?>> value) -> value;
+        MetricValues values = switch (result) {
+            case Result.Success<MetricValues>(MetricValues value) -> value;
             default -> fail("expected a success but got " + result);
         };
+        assertEquals("PFE", values.getSecurityId());
         // the metrics come back in the requested order
-        assertEquals(List.copyOf(quoteMetrics), List.copyOf(values.sequencedKeySet()));
+        assertEquals(List.copyOf(quoteMetrics), values.metricList());
 
         // live figures: only their shape can be checked, such as {"raw": 28.85, "fmt": "28.85"}
-        QuotePrice quotePrice = (QuotePrice) values.get(REGULAR_MARKET_PRICE);
+        QuotePrice quotePrice = (QuotePrice) values.valueOf(REGULAR_MARKET_PRICE);
         assertEquals("USD", quotePrice.currency());
         FormattedNumber regularMarketPrice = quotePrice.formattedNumber();
         assertTrue(regularMarketPrice.rawValue() > 0, "non-positive price: " + regularMarketPrice);
@@ -55,7 +55,7 @@ class YahooSingleSecurityQuoteFetcherIT {
                 "fmt does not match raw: " + regularMarketPrice);
 
         // a fraction, such as {"raw": 0.018714715, "fmt": "1.87%"}; it may be zero or negative
-        FormattedNumber regularMarketChangePercent = (FormattedNumber) values.get(REGULAR_MARKET_CHANGE_PERCENT);
+        FormattedNumber regularMarketChangePercent = (FormattedNumber) values.valueOf(REGULAR_MARKET_CHANGE_PERCENT);
         String changePercentFmt = regularMarketChangePercent.formatted();
         assertTrue(changePercentFmt.endsWith("%"), "fmt is not a percentage: " + regularMarketChangePercent);
         assertEquals(regularMarketChangePercent.rawValue() * 100,
@@ -63,7 +63,7 @@ class YahooSingleSecurityQuoteFetcherIT {
                 "fmt does not match raw: " + regularMarketChangePercent);
 
         // the USD price converted with the latest ECB rate, rounded to 2 decimals, such as {"raw": 24.71, "fmt": "24.71"}
-        FormattedNumber regularMarketPriceInEuro = (FormattedNumber) values.get(REGULAR_MARKET_PRICE_IN_EURO);
+        FormattedNumber regularMarketPriceInEuro = (FormattedNumber) values.valueOf(REGULAR_MARKET_PRICE_IN_EURO);
         assertTrue(regularMarketPriceInEuro.formatted().matches("\\d+\\.\\d{2}"),
                 "fmt is not rounded to 2 decimals: " + regularMarketPriceInEuro);
         assertEquals(regularMarketPriceInEuro.rawValue(), Double.parseDouble(regularMarketPriceInEuro.formatted()),
@@ -77,17 +77,18 @@ class YahooSingleSecurityQuoteFetcherIT {
         SequencedSet<QuoteMetric> quoteMetrics =
                 new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE_IN_EURO));
 
-        Result<SequencedMap<QuoteMetric, Comparable<?>>> result = fetcher.fetch("ELISA.HE", quoteMetrics);
+        Result<MetricValues> result = fetcher.fetch("ELISA.HE", quoteMetrics);
 
-        SequencedMap<QuoteMetric, Comparable<?>> values = switch (result) {
-            case Result.Success<SequencedMap<QuoteMetric, Comparable<?>>>(SequencedMap<QuoteMetric, Comparable<?>> value) -> value;
+        MetricValues values = switch (result) {
+            case Result.Success<MetricValues>(MetricValues value) -> value;
             default -> fail("expected a success but got " + result);
         };
+        assertEquals("ELISA.HE", values.getSecurityId());
         // the metrics come back in the requested order
-        assertEquals(List.copyOf(quoteMetrics), List.copyOf(values.sequencedKeySet()));
+        assertEquals(List.copyOf(quoteMetrics), values.metricList());
 
         // live figures: only their shape can be checked, such as {"raw": 28.85, "fmt": "28.85"}
-        FormattedNumber priceInEuro = (FormattedNumber) values.get(REGULAR_MARKET_PRICE_IN_EURO);
+        FormattedNumber priceInEuro = (FormattedNumber) values.valueOf(REGULAR_MARKET_PRICE_IN_EURO);
         assertNotNull(priceInEuro);
     }
 }

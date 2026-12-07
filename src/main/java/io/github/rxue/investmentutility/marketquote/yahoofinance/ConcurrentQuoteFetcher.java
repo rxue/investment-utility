@@ -3,7 +3,7 @@ package io.github.rxue.investmentutility.marketquote.yahoofinance;
 import io.github.rxue.investmentutility.marketquote.BatchQuoteFetcher;
 import io.github.rxue.investmentutility.marketquote.QuoteFetcher;
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
-import io.github.rxue.investmentutility.vo.MetricValues;
+import io.github.rxue.investmentutility.v2.vo.MetricValues;
 
 import java.util.*;
 import java.util.concurrent.Callable;

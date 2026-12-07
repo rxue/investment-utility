@@ -1,6 +1,8 @@
 package io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummary;
 
 import io.github.rxue.investmentutility.v2.util.RequestSender;
+import io.github.rxue.investmentutility.v2.util.ErrorResult.ResponseErrorResult;
+import io.github.rxue.investmentutility.v2.util.ErrorResult.TechnicalErrorResult;
 import io.github.rxue.investmentutility.v2.util.Result;
 
 import java.io.IOException;
@@ -52,16 +54,16 @@ class SummaryRequestSender {
                     if (response.statusCode() == OK)
                         return new Result.Success<>(response);
                 }
-                return new Result.ResponseError<>(statusCode, response.body());
+                return new ResponseErrorResult<>(statusCode, response.body());
             }
             return new Result.Success<>(response);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new Result.TechnicalError<>("Fetch interrupted", e);
+            return new TechnicalErrorResult<>("Fetch interrupted", e);
         } catch (IOException e) {
-            return new Result.TechnicalError<>("Network connection problem", e);
+            return new TechnicalErrorResult<>("Network connection problem", e);
         } catch (IllegalStateException e) {
-            return new Result.TechnicalError<>(e.getMessage(), e);
+            return new TechnicalErrorResult<>(e.getMessage(), e);
         }
     }
 

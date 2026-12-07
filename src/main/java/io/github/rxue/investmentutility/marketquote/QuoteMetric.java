@@ -1,6 +1,6 @@
 package io.github.rxue.investmentutility.marketquote;
 
-import io.github.rxue.investmentutility.vo.Metric;
+import io.github.rxue.investmentutility.v2.vo.Metric;
 
 public enum QuoteMetric implements Metric {
     COMPANY_NAME("Name"),

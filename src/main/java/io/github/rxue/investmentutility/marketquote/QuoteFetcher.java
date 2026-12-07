@@ -1,7 +1,7 @@
 
 package io.github.rxue.investmentutility.marketquote;
 
-import io.github.rxue.investmentutility.vo.MetricValues;
+import io.github.rxue.investmentutility.v2.vo.MetricValues;
 
 import java.util.*;
 

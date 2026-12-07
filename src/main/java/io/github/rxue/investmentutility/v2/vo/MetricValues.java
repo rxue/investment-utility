@@ -1,4 +1,4 @@
-package io.github.rxue.investmentutility.vo;
+package io.github.rxue.investmentutility.v2.vo;
 
 import java.util.*;
 
@@ -28,6 +28,12 @@ public final class MetricValues {
         return values.get(metric);
     }
 
+    /**
+     * Used merely in testing atm
+     *
+     * @param o
+     * @return
+     */
     @Override
     public boolean equals(Object o) {
         return o instanceof MetricValues other

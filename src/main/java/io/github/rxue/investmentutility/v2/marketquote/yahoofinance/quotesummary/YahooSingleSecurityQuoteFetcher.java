@@ -4,10 +4,12 @@ import io.github.rxue.investmentutility.v2.fx.FxRateFetcher;
 import io.github.rxue.investmentutility.v2.fx.ecb.EcbFxRateFetcher;
 import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.v2.marketquote.QuotePrice;
-import io.github.rxue.investmentutility.v2.marketquote.SingleSecurityQuoteFetcher;
 import io.github.rxue.investmentutility.v2.util.DailyValue;
+import io.github.rxue.investmentutility.v2.util.ErrorResult;
+import io.github.rxue.investmentutility.v2.util.ErrorResult.TechnicalErrorResult;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.FormattedNumber;
+import io.github.rxue.investmentutility.v2.vo.MetricValues;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -19,7 +21,7 @@ import java.util.*;
 import static java.util.stream.Collectors.toSet;
 
 
-public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetcher {
+class YahooSingleSecurityQuoteFetcher {
     private final V10QuoteSummaryFetcher quoteSummaryFetcher;
     private final ObjectMapper objectMapper;
     private final FxRateFetcher fxRateFetcher;
@@ -37,8 +39,7 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
         this(httpClient, new ObjectMapper());
     }
 
-    @Override
-    public Result<SequencedMap<QuoteMetric,Comparable<?>>> fetch(String securityId, SequencedSet<QuoteMetric> quoteMetrics) {
+    public Result<MetricValues> fetch(String securityId, SequencedSet<QuoteMetric> quoteMetrics) {
         Set<String> modules = quoteMetrics.stream()
                 .map(YahooSingleSecurityQuoteFetcher::getModule)
                 .collect(toSet());
@@ -47,14 +48,16 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
             case Result.Success<String>(String jsonString) -> {
                 final JsonNode root = objectMapper.readTree(jsonString);
                 try {
-                    yield new Result.Success<>(getResult(root, quoteMetrics));
+                    MetricValues.Builder metricValuesBuilder = new MetricValues.Builder(securityId)
+                            .addAll(getResult(root, quoteMetrics));
+                    yield new Result.Success<>(metricValuesBuilder.build());
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    yield new Result.TechnicalError<>("Task aborted during fx rate fetch",e);
+                    yield new TechnicalErrorResult<>("Task aborted during fx rate fetch",e);
                 }
             }
-            case Result.ResponseError r -> r;
-            case Result.TechnicalError e -> e;
+            case ErrorResult.ResponseErrorResult r -> r;
+            case ErrorResult.TechnicalErrorResult e -> e;
         };
     }
     private static String getModule(QuoteMetric metric) {
@@ -62,7 +65,7 @@ public class YahooSingleSecurityQuoteFetcher implements SingleSecurityQuoteFetch
             case REGULAR_MARKET_PRICE,
                  REGULAR_MARKET_CHANGE_PERCENT,
                  REGULAR_MARKET_PRICE_IN_EURO -> "price";
-            };
+        };
     }
     private SequencedMap<QuoteMetric,Comparable<?>> getResult(JsonNode root, SequencedSet<QuoteMetric> quoteMetrics) throws InterruptedException {
         SequencedMap<QuoteMetric,Comparable<?>> result = new LinkedHashMap<>();

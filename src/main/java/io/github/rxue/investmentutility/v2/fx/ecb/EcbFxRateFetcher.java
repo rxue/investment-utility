@@ -2,6 +2,7 @@ package io.github.rxue.investmentutility.v2.fx.ecb;
 
 import io.github.rxue.investmentutility.v2.fx.FxRateFetcher;
 import io.github.rxue.investmentutility.v2.util.DailyValue;
+import io.github.rxue.investmentutility.v2.util.ErrorResult.TechnicalErrorResult;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.InclusiveDateRange;
 import tools.jackson.databind.ObjectMapper;
@@ -29,9 +30,9 @@ public class EcbFxRateFetcher implements FxRateFetcher {
             return new Result.Success<>(fetchRatesFromEuroToOrThrow(quoteCurrency, inclusiveDateRange));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new Result.TechnicalError<>("Task canceled", e);
+            return new TechnicalErrorResult<>("Task canceled", e);
         } catch (IOException e) {
-            return new Result.TechnicalError<>("Network connection error", e);
+            return new TechnicalErrorResult<>("Network connection error", e);
         }
     }
 
