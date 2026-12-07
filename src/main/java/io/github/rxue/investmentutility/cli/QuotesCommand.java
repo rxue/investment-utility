@@ -98,12 +98,8 @@ public class QuotesCommand implements Callable<Integer> {
 
     private static List<String> toRow(Map.Entry<String, MetricValues> securityQuote) {
         List<String> row = new ArrayList<>(List.of(securityQuote.getKey()));
-        securityQuote.getValue().values().forEach(value -> row.add(display(value)));
+        securityQuote.getValue().values().forEach(value -> row.add(String.valueOf(value)));
         return row;
-    }
-
-    private static String display(Comparable<?> value) {
-        return value instanceof FormattedNumber formattedNumber ? formattedNumber.formatted() : String.valueOf(value);
     }
 
     /**

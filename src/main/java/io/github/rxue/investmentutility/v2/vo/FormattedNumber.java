@@ -5,4 +5,8 @@ public record FormattedNumber(double rawValue, String formatted) implements Comp
     public int compareTo(FormattedNumber formattedNumber) {
         return Double.compare(rawValue, formattedNumber.rawValue);
     }
+    @Override
+    public String toString(){
+        return formatted;
+    }
 }
