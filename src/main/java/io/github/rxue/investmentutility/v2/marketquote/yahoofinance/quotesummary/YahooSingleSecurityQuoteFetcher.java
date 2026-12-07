@@ -63,7 +63,8 @@ class YahooSingleSecurityQuoteFetcher {
     }
     private static String getModule(QuoteMetric metric) {
         return switch (metric) {
-            case REGULAR_MARKET_PRICE,
+            case LONG_NAME,
+                 REGULAR_MARKET_PRICE,
                  REGULAR_MARKET_CHANGE_PERCENT,
                  REGULAR_MARKET_PRICE_IN_EURO -> "price";
         };
@@ -74,8 +75,9 @@ class YahooSingleSecurityQuoteFetcher {
         QuoteSummaryJsonParser jsonParser = new QuoteSummaryJsonParser(root);
         for (QuoteMetric metric : quoteMetrics) {
             Comparable<?> value = switch (metric) {
+                case LONG_NAME,
+                     REGULAR_MARKET_CHANGE_PERCENT -> jsonParser.getMetricValue(metric);
                 case REGULAR_MARKET_PRICE -> regularMarketPrice = (QuotePrice) jsonParser.getMetricValue(metric);
-                case REGULAR_MARKET_CHANGE_PERCENT -> jsonParser.getMetricValue(metric);
                 case REGULAR_MARKET_PRICE_IN_EURO -> {
                     if (regularMarketPrice == null) {
                         regularMarketPrice = (QuotePrice) jsonParser.getMetricValue(QuoteMetric.REGULAR_MARKET_PRICE);
@@ -109,11 +111,14 @@ class YahooSingleSecurityQuoteFetcher {
          * @return
          */
         Comparable<?> getMetricValue(QuoteMetric quoteMetric) {
+            final String priceModulePath = "/quoteSummary/result/0/price";
             switch(quoteMetric) {
                 case REGULAR_MARKET_PRICE:
                     return getRegularMarketPrice();
+                case LONG_NAME:
+                    JsonNode longNameNode = root.at(priceModulePath + "/longName");
+                    return longNameNode.asString();
                 case REGULAR_MARKET_CHANGE_PERCENT:
-                    final String priceModulePath = "/quoteSummary/result/0/price";
                     JsonNode regularMarketChangePercentNode = root.at(priceModulePath + "/regularMarketChangePercent");
                     double rawValue = regularMarketChangePercentNode.path("raw").doubleValue();
                     String fmt = regularMarketChangePercentNode.path("fmt").asString();

@@ -16,9 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.SequencedSet;
 
-import static io.github.rxue.investmentutility.v2.marketquote.QuoteMetric.REGULAR_MARKET_CHANGE_PERCENT;
-import static io.github.rxue.investmentutility.v2.marketquote.QuoteMetric.REGULAR_MARKET_PRICE;
-import static io.github.rxue.investmentutility.v2.marketquote.QuoteMetric.REGULAR_MARKET_PRICE_IN_EURO;
+import static io.github.rxue.investmentutility.v2.marketquote.QuoteMetric.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class YahooSingleSecurityQuoteFetcherIT {
@@ -34,7 +32,7 @@ class YahooSingleSecurityQuoteFetcherIT {
     @Test
     void fetch_us_stock() {
         SequencedSet<QuoteMetric> quoteMetrics =
-                new LinkedHashSet<>(List.of(REGULAR_MARKET_PRICE, REGULAR_MARKET_CHANGE_PERCENT, REGULAR_MARKET_PRICE_IN_EURO));
+                new LinkedHashSet<>(List.of(LONG_NAME,REGULAR_MARKET_PRICE, REGULAR_MARKET_CHANGE_PERCENT, REGULAR_MARKET_PRICE_IN_EURO));
 
         Result<MetricValues> result = fetcher.fetch("PFE", quoteMetrics);
 
@@ -44,7 +42,7 @@ class YahooSingleSecurityQuoteFetcherIT {
         };
         // the metrics come back in the requested order
         assertEquals(List.copyOf(quoteMetrics), values.metricList());
-
+        assertEquals("Pfizer Inc.", values.valueOf(LONG_NAME));
         // live figures: only their shape can be checked, such as {"raw": 28.85, "fmt": "28.85"}
         QuotePrice quotePrice = (QuotePrice) values.valueOf(REGULAR_MARKET_PRICE);
         assertEquals("USD", quotePrice.currency());
