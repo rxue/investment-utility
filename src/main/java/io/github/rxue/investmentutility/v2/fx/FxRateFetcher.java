@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.v2.fx;
 
 import io.github.rxue.investmentutility.v2.util.DailyValue;
-import io.github.rxue.investmentutility.v2.util.ErrorResult;
+import io.github.rxue.investmentutility.v2.util.Failure;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.InclusiveDateRange;
 
@@ -22,8 +22,8 @@ public interface FxRateFetcher {
         Result<List<DailyValue<Double>>> result = fetchRatesFromEuroTo(quoteCurrency, new InclusiveDateRange(date.minusDays(7), date));
         return switch (result) {
           case Result.Success(List<DailyValue<Double>> dailyValues) -> new Result.Success<>(dailyValues.get(dailyValues.size()-1));
-          case ErrorResult.ResponseErrorResult f -> f;
-          case ErrorResult.TechnicalErrorResult t -> t;
+          case Failure.ResponseError f -> f;
+          case Failure.TechnicalError t -> t;
         };
     }
 

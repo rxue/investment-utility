@@ -2,7 +2,7 @@ package io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummar
 
 import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.v2.marketquote.SecurityQuoteFetcher;
-import io.github.rxue.investmentutility.v2.util.ErrorResult;
+import io.github.rxue.investmentutility.v2.util.Failure;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.MetricValues;
 import io.github.rxue.investmentutility.v2.vo.Pair;
@@ -30,13 +30,13 @@ public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
      * security ids
      */
     @Override
-    public Pair<Map<String,ErrorResult<MetricValues>>,SequencedMap<String,MetricValues>> fetch(SequencedSet<String> securityIds, SequencedSet<QuoteMetric> quoteMetrics) {
-        Map<String,ErrorResult<MetricValues>> errors = new HashMap<>();
+    public Pair<Map<String, Failure<MetricValues>>,SequencedMap<String,MetricValues>> fetch(SequencedSet<String> securityIds, SequencedSet<QuoteMetric> quoteMetrics) {
+        Map<String, Failure<MetricValues>> errors = new HashMap<>();
         SequencedMap<String,MetricValues> metricValuesBySecurityId = new LinkedHashMap<>();
         for (String securityId : securityIds) {
             switch (singleQuoteFetcher.fetch(securityId, quoteMetrics)) {
                 case Result.Success<MetricValues>(MetricValues metricValues) -> metricValuesBySecurityId.put(securityId, metricValues);
-                case ErrorResult<MetricValues> error -> errors.put(securityId,error);
+                case Failure<MetricValues> error -> errors.put(securityId,error);
             }
         }
         return new Pair<>(Collections.unmodifiableMap(errors),Collections.unmodifiableSequencedMap(metricValuesBySecurityId));

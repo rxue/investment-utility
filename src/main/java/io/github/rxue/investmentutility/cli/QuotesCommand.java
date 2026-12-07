@@ -3,9 +3,9 @@ package io.github.rxue.investmentutility.cli;
 import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.v2.marketquote.SecurityQuoteFetcher;
 import io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummary.YahooSecurityQuoteFetcher;
-import io.github.rxue.investmentutility.v2.util.ErrorResult;
-import io.github.rxue.investmentutility.v2.util.ErrorResult.ResponseErrorResult;
-import io.github.rxue.investmentutility.v2.util.ErrorResult.TechnicalErrorResult;
+import io.github.rxue.investmentutility.v2.util.Failure;
+import io.github.rxue.investmentutility.v2.util.Failure.ResponseError;
+import io.github.rxue.investmentutility.v2.util.Failure.TechnicalError;
 import io.github.rxue.investmentutility.v2.vo.FormattedNumber;
 import io.github.rxue.investmentutility.v2.vo.MetricValues;
 import io.github.rxue.investmentutility.v2.vo.Pair;
@@ -57,11 +57,11 @@ public class QuotesCommand implements Callable<Integer> {
         }
         SequencedSet<String> tickerSymbolSet = tickerSymbols();
         long findStartNanos = System.nanoTime();
-        Pair<Map<String, ErrorResult<MetricValues>>, SequencedMap<String, MetricValues>> errorsAndQuotes =
+        Pair<Map<String, Failure<MetricValues>>, SequencedMap<String, MetricValues>> errorsAndQuotes =
                 newFetcher().fetch(tickerSymbolSet, metrics);
         double findSeconds = (System.nanoTime() - findStartNanos) / 1_000_000_000.0;
 
-        Map<String, ErrorResult<MetricValues>> errors = errorsAndQuotes.left();
+        Map<String, Failure<MetricValues>> errors = errorsAndQuotes.left();
         List<Map.Entry<String, MetricValues>> securityQuotes = new ArrayList<>(errorsAndQuotes.right().entrySet());
         printErrors(errors);
         if (sortBy != null) {
@@ -84,13 +84,13 @@ public class QuotesCommand implements Callable<Integer> {
         return errors.isEmpty() ? 0 : 1;
     }
 
-    private void printErrors(Map<String, ErrorResult<MetricValues>> errors) {
+    private void printErrors(Map<String, Failure<MetricValues>> errors) {
         PrintWriter err = spec.commandLine().getErr();
         errors.forEach((tickerSymbol, error) -> {
             switch (error) {
-                case ResponseErrorResult(int statusCode, String description) ->
+                case ResponseError(int statusCode, String description) ->
                         err.println(tickerSymbol + ": Yahoo answered " + statusCode + ": " + description);
-                case TechnicalErrorResult(String description, Throwable cause) ->
+                case TechnicalError(String description, Throwable cause) ->
                         err.println(tickerSymbol + ": " + description + ": " + cause);
             }
         });

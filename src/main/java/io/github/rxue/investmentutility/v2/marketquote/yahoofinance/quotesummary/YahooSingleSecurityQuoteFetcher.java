@@ -5,8 +5,8 @@ import io.github.rxue.investmentutility.v2.fx.ecb.EcbFxRateFetcher;
 import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.v2.marketquote.QuotePrice;
 import io.github.rxue.investmentutility.v2.util.DailyValue;
-import io.github.rxue.investmentutility.v2.util.ErrorResult;
-import io.github.rxue.investmentutility.v2.util.ErrorResult.TechnicalErrorResult;
+import io.github.rxue.investmentutility.v2.util.Failure;
+import io.github.rxue.investmentutility.v2.util.Failure.TechnicalError;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.FormattedNumber;
 import io.github.rxue.investmentutility.v2.vo.MetricValues;
@@ -54,11 +54,11 @@ class YahooSingleSecurityQuoteFetcher {
                     yield new Result.Success<>(metricValues);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    yield new TechnicalErrorResult<>("Task aborted during fx rate fetch",e);
+                    yield new TechnicalError<>("Task aborted during fx rate fetch",e);
                 }
             }
-            case ErrorResult.ResponseErrorResult r -> r;
-            case ErrorResult.TechnicalErrorResult e -> e;
+            case Failure.ResponseError r -> r;
+            case Failure.TechnicalError e -> e;
         };
     }
     private static String getModule(QuoteMetric metric) {

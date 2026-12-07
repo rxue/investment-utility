@@ -2,7 +2,7 @@ package io.github.rxue.investmentutility.v2.marketquote.yahoofinance.chart;
 
 import io.github.rxue.investmentutility.v2.marketquote.PriceSeriesFetcher;
 import io.github.rxue.investmentutility.v2.marketquote.DailyPriceSeries;
-import io.github.rxue.investmentutility.v2.util.ErrorResult.TechnicalErrorResult;
+import io.github.rxue.investmentutility.v2.util.Failure.TechnicalError;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.vo.InclusiveDateRange;
 import tools.jackson.databind.ObjectMapper;
@@ -34,9 +34,9 @@ public class YahooPriceSeriesFetcher implements PriceSeriesFetcher {
             return new Result.Success<>(pricesParser.apply(chartData.result()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new TechnicalErrorResult<>("Fetch interrupted", e);
+            return new TechnicalError<>("Fetch interrupted", e);
         } catch (IOException e) {
-            return new TechnicalErrorResult<>("Network connection problem", e);
+            return new TechnicalError<>("Network connection problem", e);
         }
     }
 

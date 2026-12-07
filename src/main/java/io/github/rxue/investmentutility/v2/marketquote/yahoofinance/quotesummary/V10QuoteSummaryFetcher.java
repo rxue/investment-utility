@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummary;
 
-import io.github.rxue.investmentutility.v2.util.ErrorResult.ResponseErrorResult;
-import io.github.rxue.investmentutility.v2.util.ErrorResult.TechnicalErrorResult;
+import io.github.rxue.investmentutility.v2.util.Failure.ResponseError;
+import io.github.rxue.investmentutility.v2.util.Failure.TechnicalError;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.v2.util.Result.Success;
 
@@ -32,10 +32,10 @@ class V10QuoteSummaryFetcher {
     Result<String> fetch(String yahooTickerSymbol, Set<String> modules) {
         return switch (summaryRequestSender.send(yahooTickerSymbol, modules)) {
             case Success<HttpResponse<String>>(HttpResponse<String> response) -> new Success<>(response.body());
-            case ResponseErrorResult<HttpResponse<String>>(int statusCode, String body) ->
-                    new ResponseErrorResult<>(statusCode, body);
-            case TechnicalErrorResult<HttpResponse<String>>(String description, Throwable cause) ->
-                    new TechnicalErrorResult<>(description, cause);
+            case ResponseError<HttpResponse<String>>(int statusCode, String body) ->
+                    new ResponseError<>(statusCode, body);
+            case TechnicalError<HttpResponse<String>>(String description, Throwable cause) ->
+                    new TechnicalError<>(description, cause);
         };
     }
 }

@@ -5,7 +5,7 @@ import io.github.rxue.investmentutility.v2.fx.ecb.EcbFxRateFetcher;
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.marketquote.QuoteFetcher;
 import io.github.rxue.investmentutility.v2.util.DailyValue;
-import io.github.rxue.investmentutility.v2.util.ErrorResult;
+import io.github.rxue.investmentutility.v2.util.Failure;
 import io.github.rxue.investmentutility.v2.util.Result;
 import io.github.rxue.investmentutility.vo.NumberWithFormat;
 import io.github.rxue.investmentutility.vo.QuotePrice;
@@ -80,8 +80,8 @@ public class YahooFinanceQuoteFetcher implements QuoteFetcher {
                     Result<DailyValue<Double>> fxRateResult = fxRateFetcher.fetchRateFromEuroTo(currency, LocalDate.now());
                     yield switch(fxRateResult) {
                         case Result.Success(DailyValue<Double> dailyValue) -> new QuotePrice(priceValue.divide(BigDecimal.valueOf(dailyValue.value()), 4, RoundingMode.HALF_EVEN), reportCurrency);
-                        case ErrorResult.ResponseErrorResult f -> null;
-                        case ErrorResult.TechnicalErrorResult t -> null;
+                        case Failure.ResponseError f -> null;
+                        case Failure.TechnicalError t -> null;
                     };
                 } else yield new QuotePrice(priceValue, reportCurrency);
             }
