@@ -1,0 +1,52 @@
+name: Nightly tests
+
+on:
+  schedule:
+    # cron is in UTC. 02:00 in Finland is 00:00 UTC in winter (EET, UTC+2) and 23:00 UTC in summer (EEST, UTC+3),
+    # so both are scheduled and the check job below lets only the one at 02:xx Helsinki time through.
+    - cron: '0 23 * * *'
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  check-time:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.helsinki.outputs.run }}
+    steps:
+      - id: helsinki
+        run: |
+          hour=$(TZ=Europe/Helsinki date +%H)
+          echo "Helsinki time: $(TZ=Europe/Helsinki date)"
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$hour" = "02" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: check-time
+    if: needs.check-time.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # verify runs the unit tests (surefire) and the *IT integration tests (failsafe)
+      - name: Run all tests
+        run: mvn -B verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: ignore
