@@ -12,7 +12,7 @@ public class MetricValuesTest {
 
     @Test
     void build_MetricValues_must_be_immutable() {
-        MetricValues.Builder builder = new MetricValues.Builder("AAPL")
+        MetricValues.Builder builder = new MetricValues.Builder()
                 .add(QuoteMetric.COMPANY_NAME, "Apple Inc.");
         MetricValues metricValues = builder.build();
 
@@ -23,11 +23,11 @@ public class MetricValuesTest {
 
     @Test
     void test_equals_and_hashcode() {
-        MetricValues metricValues = new MetricValues.Builder("AAPL")
+        MetricValues metricValues = new MetricValues.Builder()
                 .add(QuoteMetric.COMPANY_NAME, "Apple Inc.")
                 .add(QuoteMetric.TRAILING_PE, "30")
                 .build();
-        MetricValues reordered = new MetricValues.Builder("AAPL")
+        MetricValues reordered = new MetricValues.Builder()
                 .add(QuoteMetric.TRAILING_PE, "30")
                 .add(QuoteMetric.COMPANY_NAME, "Apple Inc.")
                 .build();

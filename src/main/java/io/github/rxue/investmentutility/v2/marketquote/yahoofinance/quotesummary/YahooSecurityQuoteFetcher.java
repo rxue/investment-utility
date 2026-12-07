@@ -8,9 +8,7 @@ import io.github.rxue.investmentutility.v2.vo.MetricValues;
 import io.github.rxue.investmentutility.v2.vo.Pair;
 
 import java.net.http.HttpClient;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.SequencedSet;
+import java.util.*;
 
 public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
     private final YahooSingleSecurityQuoteFetcher singleQuoteFetcher;
@@ -32,15 +30,15 @@ public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
      * security ids
      */
     @Override
-    public Pair<List<ErrorResult<MetricValues>>, List<MetricValues>> fetch(SequencedSet<String> securityIds, SequencedSet<QuoteMetric> quoteMetrics) {
-        List<ErrorResult<MetricValues>> errors = new ArrayList<>();
-        List<MetricValues> metricValuesList = new ArrayList<>();
+    public Pair<Map<String,ErrorResult<MetricValues>>,SequencedMap<String,MetricValues>> fetch(SequencedSet<String> securityIds, SequencedSet<QuoteMetric> quoteMetrics) {
+        Map<String,ErrorResult<MetricValues>> errors = new HashMap<>();
+        SequencedMap<String,MetricValues> metricValuesBySecurityId = new LinkedHashMap<>();
         for (String securityId : securityIds) {
             switch (singleQuoteFetcher.fetch(securityId, quoteMetrics)) {
-                case Result.Success<MetricValues>(MetricValues metricValues) -> metricValuesList.add(metricValues);
-                case ErrorResult<MetricValues> error -> errors.add(error);
+                case Result.Success<MetricValues>(MetricValues metricValues) -> metricValuesBySecurityId.put(securityId, metricValues);
+                case ErrorResult<MetricValues> error -> errors.put(securityId,error);
             }
         }
-        return new Pair<>(List.copyOf(errors),List.copyOf(metricValuesList));
+        return new Pair<>(Collections.unmodifiableMap(errors),Collections.unmodifiableSequencedMap(metricValuesBySecurityId));
     }
 }

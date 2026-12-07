@@ -57,14 +57,15 @@ public class QuotesCommand implements Callable<Integer> {
         }
         SequencedSet<String> tickerSymbolSet = tickerSymbols();
         long findStartNanos = System.nanoTime();
-        Pair<List<ErrorResult<MetricValues>>, List<MetricValues>> errorsAndQuotes = newFetcher().fetch(tickerSymbolSet, metrics);
+        Pair<Map<String, ErrorResult<MetricValues>>, SequencedMap<String, MetricValues>> errorsAndQuotes =
+                newFetcher().fetch(tickerSymbolSet, metrics);
         double findSeconds = (System.nanoTime() - findStartNanos) / 1_000_000_000.0;
 
-        List<ErrorResult<MetricValues>> errors = errorsAndQuotes.left();
-        List<MetricValues> securityQuotes = new ArrayList<>(errorsAndQuotes.right());
-        printErrors(tickerSymbolSet, securityQuotes, errors);
+        Map<String, ErrorResult<MetricValues>> errors = errorsAndQuotes.left();
+        List<Map.Entry<String, MetricValues>> securityQuotes = new ArrayList<>(errorsAndQuotes.right().entrySet());
+        printErrors(errors);
         if (sortBy != null) {
-            securityQuotes.sort(MetricValues.comparatorBy(sortBy));
+            securityQuotes.sort(Map.Entry.comparingByValue(MetricValues.comparatorBy(sortBy)));
         }
 
         List<String> labels = new ArrayList<>(List.of("Symbol"));
@@ -83,33 +84,21 @@ public class QuotesCommand implements Callable<Integer> {
         return errors.isEmpty() ? 0 : 1;
     }
 
-    /**
-     * An error does not carry its ticker symbol. The failed ticker symbols are those without fetched quotes, and the
-     * errors come in the order of the ticker symbols, so the n-th error belongs to the n-th failed ticker symbol.
-     */
-    private void printErrors(SequencedSet<String> tickerSymbols, List<MetricValues> securityQuotes,
-                             List<ErrorResult<MetricValues>> errors) {
-        Set<String> fetchedTickerSymbols = securityQuotes.stream()
-                .map(MetricValues::getSecurityId)
-                .collect(Collectors.toSet());
-        Iterator<String> failedTickerSymbols = tickerSymbols.stream()
-                .filter(tickerSymbol -> !fetchedTickerSymbols.contains(tickerSymbol))
-                .iterator();
+    private void printErrors(Map<String, ErrorResult<MetricValues>> errors) {
         PrintWriter err = spec.commandLine().getErr();
-        for (ErrorResult<MetricValues> error : errors) {
-            String tickerSymbol = failedTickerSymbols.hasNext() ? failedTickerSymbols.next() : "?";
+        errors.forEach((tickerSymbol, error) -> {
             switch (error) {
                 case ResponseErrorResult(int statusCode, String description) ->
                         err.println(tickerSymbol + ": Yahoo answered " + statusCode + ": " + description);
                 case TechnicalErrorResult(String description, Throwable cause) ->
                         err.println(tickerSymbol + ": " + description + ": " + cause);
             }
-        }
+        });
     }
 
-    private static List<String> toRow(MetricValues metricValues) {
-        List<String> row = new ArrayList<>(List.of(metricValues.getSecurityId()));
-        metricValues.values().forEach(value -> row.add(display(value)));
+    private static List<String> toRow(Map.Entry<String, MetricValues> securityQuote) {
+        List<String> row = new ArrayList<>(List.of(securityQuote.getKey()));
+        securityQuote.getValue().values().forEach(value -> row.add(display(value)));
         return row;
     }
 

@@ -35,11 +35,11 @@ class YahooSingleSecurityQuoteFetcher {
                 new EcbFxRateFetcher(httpClient, objectMapper),
                 objectMapper);
     }
-    public YahooSingleSecurityQuoteFetcher(HttpClient httpClient) {
+    YahooSingleSecurityQuoteFetcher(HttpClient httpClient) {
         this(httpClient, new ObjectMapper());
     }
 
-    public Result<MetricValues> fetch(String securityId, SequencedSet<QuoteMetric> quoteMetrics) {
+    Result<MetricValues> fetch(String securityId, SequencedSet<QuoteMetric> quoteMetrics) {
         Set<String> modules = quoteMetrics.stream()
                 .map(YahooSingleSecurityQuoteFetcher::getModule)
                 .collect(toSet());
@@ -48,9 +48,10 @@ class YahooSingleSecurityQuoteFetcher {
             case Result.Success<String>(String jsonString) -> {
                 final JsonNode root = objectMapper.readTree(jsonString);
                 try {
-                    MetricValues.Builder metricValuesBuilder = new MetricValues.Builder(securityId)
-                            .addAll(getResult(root, quoteMetrics));
-                    yield new Result.Success<>(metricValuesBuilder.build());
+                    MetricValues metricValues = new MetricValues.Builder()
+                            .addAll(getResult(root,quoteMetrics))
+                            .build();
+                    yield new Result.Success<>(metricValues);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     yield new TechnicalErrorResult<>("Task aborted during fx rate fetch",e);

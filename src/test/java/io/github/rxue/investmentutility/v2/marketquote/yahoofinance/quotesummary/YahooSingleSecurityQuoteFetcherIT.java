@@ -42,7 +42,6 @@ class YahooSingleSecurityQuoteFetcherIT {
             case Result.Success<MetricValues>(MetricValues value) -> value;
             default -> fail("expected a success but got " + result);
         };
-        assertEquals("PFE", values.getSecurityId());
         // the metrics come back in the requested order
         assertEquals(List.copyOf(quoteMetrics), values.metricList());
 
@@ -83,7 +82,6 @@ class YahooSingleSecurityQuoteFetcherIT {
             case Result.Success<MetricValues>(MetricValues value) -> value;
             default -> fail("expected a success but got " + result);
         };
-        assertEquals("ELISA.HE", values.getSecurityId());
         // the metrics come back in the requested order
         assertEquals(List.copyOf(quoteMetrics), values.metricList());
 

@@ -3,14 +3,9 @@ package io.github.rxue.investmentutility.v2.vo;
 import java.util.*;
 
 public final class MetricValues {
-    private final String securityId;
     private final SequencedMap<Metric,Comparable<?>> values;
     private MetricValues(Builder builder) {
-        this.securityId = builder.securityId;
         this.values = Collections.unmodifiableSequencedMap(new LinkedHashMap<>(builder.values));
-    }
-    public String getSecurityId() {
-        return securityId;
     }
 
     public SequencedMap<Metric,Comparable<?>> getValueByMetric() {
@@ -37,13 +32,12 @@ public final class MetricValues {
     @Override
     public boolean equals(Object o) {
         return o instanceof MetricValues other
-                && Objects.equals(securityId, other.securityId)
                 && values.equals(other.values);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(securityId, values);
+        return Objects.hash(values);
     }
 
     public static Comparator<MetricValues> comparatorBy(Metric metric) {
@@ -52,10 +46,8 @@ public final class MetricValues {
     }
 
     public static class Builder {
-        private final String securityId;
         private final SequencedMap<Metric,Comparable<?>> values;
-        public Builder(String securityId) {
-            this.securityId = securityId;
+        public Builder() {
             this.values = new LinkedHashMap<>();
         }
         public Builder add(Metric metric,Comparable<?> value) {

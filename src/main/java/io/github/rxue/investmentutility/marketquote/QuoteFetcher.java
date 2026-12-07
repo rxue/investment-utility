@@ -20,7 +20,7 @@ public interface QuoteFetcher extends BatchQuoteFetcher, SingleQuoteFetcher {
     }
 
     static MetricValues toMetricValues(String securityId, SequencedMap<QuoteMetric,Comparable<?>> quoteMetricValues) {
-        return new MetricValues.Builder(securityId)
+        return new MetricValues.Builder()
                 .addAll(quoteMetricValues)
                 .build();
     }
