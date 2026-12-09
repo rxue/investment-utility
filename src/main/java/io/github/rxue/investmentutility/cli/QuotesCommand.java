@@ -1,14 +1,13 @@
 package io.github.rxue.investmentutility.cli;
 
-import io.github.rxue.investmentutility.v2.marketquote.QuoteMetric;
-import io.github.rxue.investmentutility.v2.marketquote.SecurityQuoteFetcher;
-import io.github.rxue.investmentutility.v2.marketquote.yahoofinance.quotesummary.YahooSecurityQuoteFetcher;
-import io.github.rxue.investmentutility.v2.util.Failure;
-import io.github.rxue.investmentutility.v2.util.Failure.ResponseError;
-import io.github.rxue.investmentutility.v2.util.Failure.TechnicalError;
-import io.github.rxue.investmentutility.v2.vo.FormattedNumber;
-import io.github.rxue.investmentutility.v2.vo.MetricValues;
-import io.github.rxue.investmentutility.v2.vo.Pair;
+import io.github.rxue.investmentutility.marketquote.QuoteMetric;
+import io.github.rxue.investmentutility.marketquote.SecurityQuoteFetcher;
+import io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary.YahooSecurityQuoteFetcher;
+import io.github.rxue.investmentutility.util.Failure;
+import io.github.rxue.investmentutility.util.Failure.ResponseError;
+import io.github.rxue.investmentutility.util.Failure.TechnicalError;
+import io.github.rxue.investmentutility.vo.MetricValues;
+import io.github.rxue.investmentutility.vo.Pair;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import picocli.CommandLine.Command;
