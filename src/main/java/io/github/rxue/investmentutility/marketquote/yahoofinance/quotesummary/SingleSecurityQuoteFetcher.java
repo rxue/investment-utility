@@ -31,8 +31,7 @@ class SingleSecurityQuoteFetcher {
         this.fxRateCache = fxRateCache;
     }
     Result<MetricValues> fetch(String security) {
-        Result<Map<YahooQuoteMetric,Comparable<?>>> yahooMetricValuesResult = null;
-        yahooMetricValuesResult = quoteSummaryFetcher.fetch(security, yahooQuoteMetrics);
+        Result<Map<YahooQuoteMetric,Comparable<?>>> yahooMetricValuesResult = quoteSummaryFetcher.fetch(security, yahooQuoteMetrics);
         return switch(yahooMetricValuesResult) {
             case Failure.ResponseError<Map<YahooQuoteMetric,Comparable<?>>> (int statusCode, String description) -> new Failure.ResponseError<>(statusCode, description);
             case Failure.TechnicalError<Map<YahooQuoteMetric,Comparable<?>>> (String description, Throwable cause) -> new Failure.TechnicalError<>(description, cause);
@@ -102,9 +101,9 @@ class SingleSecurityQuoteFetcher {
         for (QuoteMetric quoteMetric : quoteMetrics) {
             switch (quoteMetric) {
                 case LONG_NAME -> result.add(YahooQuoteMetric.LONG_NAME);
-                case REGULAR_MARKET_PRICE -> result.add(YahooQuoteMetric.REGULAR_MARKET_PRICE);
                 case REGULAR_MARKET_CHANGE_PERCENT -> result.add(YahooQuoteMetric.REGULAR_MARKET_CHANGE_PERCENT);
-                case REGULAR_MARKET_PRICE_IN_EURO -> {
+                case REGULAR_MARKET_PRICE,
+                     REGULAR_MARKET_PRICE_IN_EURO -> {
                     result.add(YahooQuoteMetric.REGULAR_MARKET_PRICE);
                     result.add(YahooQuoteMetric.CURRENCY);
                 }
