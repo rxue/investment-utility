@@ -1,9 +1,7 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.chart;
 
 import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
-import io.github.rxue.investmentutility.marketquote.yahoofinance.chart.Query1V8PriceChartFetcher;
-import io.github.rxue.investmentutility.marketquote.yahoofinance.chart.YahooPriceSeriesFetcher;
-import io.github.rxue.investmentutility.util.DailyValue;
+import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import org.junit.jupiter.api.Test;

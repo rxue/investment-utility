@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.fx.ecb;
 
 import io.github.rxue.investmentutility.fx.FxRateFetcher;
-import io.github.rxue.investmentutility.util.DailyValue;
+import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.util.Failure.TechnicalError;
 import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;

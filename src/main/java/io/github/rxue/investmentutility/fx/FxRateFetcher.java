@@ -1,6 +1,6 @@
 package io.github.rxue.investmentutility.fx;
 
-import io.github.rxue.investmentutility.util.DailyValue;
+import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.util.Failure;
 import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;

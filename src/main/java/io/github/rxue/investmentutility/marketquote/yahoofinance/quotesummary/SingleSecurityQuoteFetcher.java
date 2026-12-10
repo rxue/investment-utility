@@ -1,0 +1,115 @@
+package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
+
+import io.github.rxue.investmentutility.fx.FxRateFetcher;
+import io.github.rxue.investmentutility.fx.ecb.EcbFxRateFetcher;
+import io.github.rxue.investmentutility.marketquote.QuoteMetric;
+import io.github.rxue.investmentutility.marketquote.QuotePrice;
+import io.github.rxue.investmentutility.util.Failure;
+import io.github.rxue.investmentutility.util.Result;
+import io.github.rxue.investmentutility.vo.FormattedNumber;
+import io.github.rxue.investmentutility.vo.MetricValues;
+import tools.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.net.http.HttpClient;
+import java.time.LocalDate;
+import java.util.*;
+
+class SingleSecurityQuoteFetcher {
+    private final V10QuoteSummaryFetcher quoteSummaryFetcher;
+    private final SequencedSet<QuoteMetric> quoteMetrics;
+    private final Set<YahooQuoteMetric> yahooQuoteMetrics;
+    private final FxRateFetcher fxRateFetcher;
+    private Map<String,Double> fxRateCache;
+    SingleSecurityQuoteFetcher(HttpClient httpClient, ObjectMapper objectMapper,
+                               SequencedSet<QuoteMetric> quoteMetrics,
+                               Map<String,Double> fxRateCache) {
+        this.quoteSummaryFetcher = new V10QuoteSummaryFetcher(httpClient, objectMapper);
+        this.quoteMetrics = quoteMetrics;
+        this.yahooQuoteMetrics = getYahooQuoteMetric(quoteMetrics);
+        this.fxRateFetcher = new EcbFxRateFetcher(httpClient,objectMapper);
+        this.fxRateCache = fxRateCache;
+    }
+    Result<MetricValues> fetch(String security) {
+        Result<Map<YahooQuoteMetric,Comparable<?>>> yahooMetricValuesResult = null;
+        yahooMetricValuesResult = quoteSummaryFetcher.fetch(security, yahooQuoteMetrics);
+        return switch(yahooMetricValuesResult) {
+            case Failure.ResponseError<Map<YahooQuoteMetric,Comparable<?>>> (int statusCode, String description) -> new Failure.ResponseError<>(statusCode, description);
+            case Failure.TechnicalError<Map<YahooQuoteMetric,Comparable<?>>> (String description, Throwable cause) -> new Failure.TechnicalError<>(description, cause);
+            case Result.Success<Map<YahooQuoteMetric, Comparable<?>>>(Map<YahooQuoteMetric, Comparable<?>> yahooMetricValues) -> {
+                MetricValues metricValues;
+                try {
+                    metricValues = getMetricValues(yahooMetricValues);
+                    yield new Result.Success<>(metricValues);
+                } catch (IOException e) {
+                    yield new Failure.TechnicalError<>("Network fails when fetching fx rate", e);
+                } catch (InterruptedException e) {
+                    yield new Failure.TechnicalError<>("Task aborted when fetching fx rate", e);
+                }
+
+            }
+        };
+    }
+    private MetricValues getMetricValues(Map<YahooQuoteMetric,Comparable<?>> yahooMetricValues) throws IOException,InterruptedException {
+        MetricValues.Builder valuesBuilder = new MetricValues.Builder();
+        for (QuoteMetric quoteMetric : quoteMetrics) {
+            Comparable<?> value = switch (quoteMetric) {
+                case LONG_NAME -> yahooMetricValues.get(YahooQuoteMetric.LONG_NAME);
+                case REGULAR_MARKET_PRICE -> getQuotePrice(yahooMetricValues);
+                case REGULAR_MARKET_CHANGE_PERCENT -> yahooMetricValues.get(YahooQuoteMetric.REGULAR_MARKET_CHANGE_PERCENT);
+                case REGULAR_MARKET_PRICE_IN_EURO -> {
+                    QuotePrice quotePrice = getQuotePrice(yahooMetricValues);
+                    FormattedNumber priceValue = quotePrice.formattedNumber();
+                    final String currency = quotePrice.currency();
+                    if ("EUR".equals(currency)) {
+                        yield priceValue;
+                    }
+                    Double fxRate = getFxRateFromEuroTo(currency);
+                    double valueInEuro = priceValue.rawValue()/fxRate;
+                    yield new FormattedNumber(valueInEuro, String.format(Locale.US, "%.2f", valueInEuro));
+                }
+            };
+            valuesBuilder.add(quoteMetric, value);
+        }
+        return valuesBuilder.build();
+    }
+    /**
+     * Gets the latest ECB rate from euro to the given currency, from the cache if a previous call already fetched it,
+     * otherwise from ECB; a fetched rate is added to the cache
+     *
+     * @param currency the quote currency, e.g. "USD"
+     * @return the number of units of the currency one euro buys
+     * @throws IOException if ECB cannot be reached
+     * @throws InterruptedException if the fetch is interrupted
+     */
+    private Double getFxRateFromEuroTo(String currency) throws IOException, InterruptedException {
+        Double cachedRate = fxRateCache.get(currency);
+        if (cachedRate != null) {
+            return cachedRate;
+        }
+        Double rate = fxRateFetcher.fetchRateFromEuroToOrThrow(currency, LocalDate.now()).value();
+        fxRateCache.put(currency, rate);
+        return rate;
+    }
+    private static QuotePrice getQuotePrice(Map<YahooQuoteMetric,Comparable<?>> yahooMetricValues) {
+        FormattedNumber value = (FormattedNumber) yahooMetricValues.get(YahooQuoteMetric.REGULAR_MARKET_PRICE);
+        String currency = (String) yahooMetricValues.get(YahooQuoteMetric.CURRENCY);
+        return new QuotePrice(value, currency);
+    }
+    
+    private static Set<YahooQuoteMetric> getYahooQuoteMetric(SequencedSet<QuoteMetric> quoteMetrics) {
+        Set<YahooQuoteMetric> result = new HashSet<>();
+        for (QuoteMetric quoteMetric : quoteMetrics) {
+            switch (quoteMetric) {
+                case LONG_NAME -> result.add(YahooQuoteMetric.LONG_NAME);
+                case REGULAR_MARKET_PRICE -> result.add(YahooQuoteMetric.REGULAR_MARKET_PRICE);
+                case REGULAR_MARKET_CHANGE_PERCENT -> result.add(YahooQuoteMetric.REGULAR_MARKET_CHANGE_PERCENT);
+                case REGULAR_MARKET_PRICE_IN_EURO -> {
+                    result.add(YahooQuoteMetric.REGULAR_MARKET_PRICE);
+                    result.add(YahooQuoteMetric.CURRENCY);
+                }
+            }
+        }
+        return result;
+    }
+}

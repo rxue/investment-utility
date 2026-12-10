@@ -1,10 +1,6 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
 
 import io.github.rxue.investmentutility.util.RequestSender;
-import io.github.rxue.investmentutility.util.Failure.ResponseError;
-import io.github.rxue.investmentutility.util.Failure.TechnicalError;
-import io.github.rxue.investmentutility.util.Result;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -22,8 +18,8 @@ class SummaryRequestSender {
     private static final String COOKIE_URL = "https://fc.yahoo.com";
     private static final String CRUMB_URL = "https://query2.finance.yahoo.com/v1/test/getcrumb";
     private static final String QUOTE_SUMMARY_URL = "https://query2.finance.yahoo.com/v10/finance/quoteSummary/";
-    private final int UNAUTHORIZED = 401;
-    private static final int OK = 200;
+    private static final int UNAUTHORIZED = 401;
+    private static final int TOO_MANY_REQUESTS = 429;
     private final RequestSender requestSender;
     private volatile String crumb;
     SummaryRequestSender(HttpClient httpClient) {
@@ -39,32 +35,18 @@ class SummaryRequestSender {
         }
         return crumb;
     }
-    Result<HttpResponse<String>> send(String yahooTickerSymbol, Set<String> modules) {
+    HttpResponse<String> send(String yahooTickerSymbol, Set<String> modules) throws IOException, InterruptedException {
         // sorted so that the same modules always give the same URL
         String uriWithoutCrumb = QUOTE_SUMMARY_URL + encode(yahooTickerSymbol)
                 + "?modules=" + encode(String.join(",", new TreeSet<>(modules)));
-        try {
             String usedCrumb = getCrumb();
             HttpResponse<String> response = requestSender.send(urlWithCrumb(uriWithoutCrumb, usedCrumb));
             int statusCode = response.statusCode();
-            if (statusCode != OK) {
-                if (statusCode == UNAUTHORIZED) {
-                    resetCrumb(usedCrumb);
-                    response = requestSender.send(urlWithCrumb(uriWithoutCrumb, crumb));
-                    if (response.statusCode() == OK)
-                        return new Result.Success<>(response);
-                }
-                return new ResponseError<>(statusCode, response.body());
+            if (statusCode == UNAUTHORIZED || statusCode == TOO_MANY_REQUESTS) {
+                resetCrumb(usedCrumb);
+                return requestSender.send(urlWithCrumb(uriWithoutCrumb, crumb));
             }
-            return new Result.Success<>(response);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return new TechnicalError<>("Fetch interrupted", e);
-        } catch (IOException e) {
-            return new TechnicalError<>("Network connection problem", e);
-        } catch (IllegalStateException e) {
-            return new TechnicalError<>(e.getMessage(), e);
-        }
+            return response;
     }
 
     private static URI urlWithCrumb(String uriWithoutCrumb, String crumb) {

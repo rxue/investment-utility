@@ -1,6 +1,6 @@
 package io.github.rxue.investmentutility.marketquote;
 
-import io.github.rxue.investmentutility.util.DailyValue;
+import io.github.rxue.investmentutility.vo.DailyValue;
 
 import java.util.List;
 

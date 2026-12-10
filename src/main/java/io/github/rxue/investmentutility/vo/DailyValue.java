@@ -1,4 +1,4 @@
-package io.github.rxue.investmentutility.util;
+package io.github.rxue.investmentutility.vo;
 
 import java.time.LocalDate;
 

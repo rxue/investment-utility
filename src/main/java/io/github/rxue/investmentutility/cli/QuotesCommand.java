@@ -88,7 +88,7 @@ public class QuotesCommand implements Callable<Integer> {
         errors.forEach((tickerSymbol, error) -> {
             switch (error) {
                 case ResponseError(int statusCode, String description) ->
-                        err.println(tickerSymbol + ": Yahoo answered " + statusCode + ": " + description);
+                        err.println(tickerSymbol + ": HTTP " + statusCode + ": " + description);
                 case TechnicalError(String description, Throwable cause) ->
                         err.println(tickerSymbol + ": " + description + ": " + cause);
             }

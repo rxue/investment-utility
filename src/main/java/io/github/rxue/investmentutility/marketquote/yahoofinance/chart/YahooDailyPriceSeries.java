@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.chart;
 
 import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
-import io.github.rxue.investmentutility.util.DailyValue;
+import io.github.rxue.investmentutility.vo.DailyValue;
 
 import java.time.Instant;
 import java.time.LocalDate;
