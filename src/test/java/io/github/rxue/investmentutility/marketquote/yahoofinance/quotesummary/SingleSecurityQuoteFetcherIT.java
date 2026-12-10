@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
 
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
-import io.github.rxue.investmentutility.marketquote.QuotePrice;
+import io.github.rxue.investmentutility.vo.Money;
 import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.MetricValues;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ class SingleSecurityQuoteFetcherIT {
         };
         assertEquals(List.of(QuoteMetric.REGULAR_MARKET_PRICE), values.metricList());
         // a live price: only its currency and sign can be checked
-        QuotePrice price = (QuotePrice) values.valueOf(QuoteMetric.REGULAR_MARKET_PRICE);
+        Money price = (Money) values.valueOf(QuoteMetric.REGULAR_MARKET_PRICE);
         assertEquals("USD", price.currency());
         assertTrue(price.formattedNumber().rawValue() > 0, "non-positive price: " + price);
     }

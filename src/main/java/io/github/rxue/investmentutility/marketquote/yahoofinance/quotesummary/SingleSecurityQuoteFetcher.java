@@ -3,7 +3,7 @@ package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
 import io.github.rxue.investmentutility.fx.FxRateFetcher;
 import io.github.rxue.investmentutility.fx.ecb.EcbFxRateFetcher;
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
-import io.github.rxue.investmentutility.marketquote.QuotePrice;
+import io.github.rxue.investmentutility.vo.Money;
 import io.github.rxue.investmentutility.util.Failure;
 import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.FormattedNumber;
@@ -57,9 +57,9 @@ class SingleSecurityQuoteFetcher {
                 case REGULAR_MARKET_PRICE -> getQuotePrice(yahooMetricValues);
                 case REGULAR_MARKET_CHANGE_PERCENT -> yahooMetricValues.get(YahooQuoteMetric.REGULAR_MARKET_CHANGE_PERCENT);
                 case REGULAR_MARKET_PRICE_IN_EURO -> {
-                    QuotePrice quotePrice = getQuotePrice(yahooMetricValues);
-                    FormattedNumber priceValue = quotePrice.formattedNumber();
-                    final String currency = quotePrice.currency();
+                    Money money = getQuotePrice(yahooMetricValues);
+                    FormattedNumber priceValue = money.formattedNumber();
+                    final String currency = money.currency();
                     if ("EUR".equals(currency)) {
                         yield priceValue;
                     }
@@ -91,10 +91,10 @@ class SingleSecurityQuoteFetcher {
         fxRateCache.put(currency, rate);
         return rate;
     }
-    private static QuotePrice getQuotePrice(Map<YahooQuoteMetric,Comparable<?>> yahooMetricValues) {
+    private static Money getQuotePrice(Map<YahooQuoteMetric,Comparable<?>> yahooMetricValues) {
         FormattedNumber value = (FormattedNumber) yahooMetricValues.get(YahooQuoteMetric.REGULAR_MARKET_PRICE);
         String currency = (String) yahooMetricValues.get(YahooQuoteMetric.CURRENCY);
-        return new QuotePrice(value, currency);
+        return new Money(value, currency);
     }
     
     private static Set<YahooQuoteMetric> getYahooQuoteMetric(SequencedSet<QuoteMetric> quoteMetrics) {
