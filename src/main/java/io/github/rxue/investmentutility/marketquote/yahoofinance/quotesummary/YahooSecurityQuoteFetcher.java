@@ -44,9 +44,10 @@ public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
             if (fetch) {
                 fetchedValues = singleFetcher.fetch(yahooSymbol);
                 switch (fetchedValues) {
-                    case Failure.ResponseError<MetricValues>(int statusCode, String cause) -> securitiesFailedInFetch.put(yahooSymbol, new Failure.ResponseError<>(statusCode, cause));
+                    case Failure.ResponseError<MetricValues>(int statusCode, String cause) ->
+                            securitiesFailedInFetch.put(yahooSymbol, new Failure.ResponseError<>(statusCode, cause));
                     case Failure.TechnicalError<MetricValues> (String description ,Throwable cause) -> {
-                        new Failure.TechnicalError<>(description, cause);
+                        securitiesFailedInFetch.put(yahooSymbol, new Failure.TechnicalError<>(description, cause));
                         fetch = false;
                     }
                     case Result.Success<MetricValues> s -> successResult.put(yahooSymbol, s.value());
