@@ -65,13 +65,14 @@ class SingleSecurityQuoteFetcher {
                     }
                     Double fxRate = getFxRateFromEuroTo(currency);
                     double valueInEuro = priceValue.rawValue()/fxRate;
-                    yield new FormattedNumber(valueInEuro, String.format(Locale.US, "%.2f", valueInEuro));
+                    yield FormattedNumber.ofMoney(valueInEuro);
                 }
             };
             valuesBuilder.add(quoteMetric, value);
         }
         return valuesBuilder.build();
     }
+
     /**
      * Gets the latest ECB rate from euro to the given currency, from the cache if a previous call already fetched it,
      * otherwise from ECB; a fetched rate is added to the cache
