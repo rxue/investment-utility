@@ -6,6 +6,7 @@ import io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary.Ya
 import io.github.rxue.investmentutility.util.Failure;
 import io.github.rxue.investmentutility.util.Failure.ResponseError;
 import io.github.rxue.investmentutility.util.Failure.TechnicalError;
+import io.github.rxue.investmentutility.util.Util;
 import io.github.rxue.investmentutility.vo.MetricValues;
 import io.github.rxue.investmentutility.vo.Pair;
 import org.apache.commons.csv.CSVFormat;
@@ -61,15 +62,14 @@ public class QuotesCommand implements Callable<Integer> {
         double findSeconds = (System.nanoTime() - findStartNanos) / 1_000_000_000.0;
 
         Map<String, Failure<MetricValues>> errors = errorsAndQuotes.left();
-        List<Map.Entry<String, MetricValues>> securityQuotes = new ArrayList<>(errorsAndQuotes.right().entrySet());
         printErrors(errors);
-        if (sortBy != null) {
-            securityQuotes.sort(Map.Entry.comparingByValue(MetricValues.comparatorBy(sortBy)));
-        }
+        SequencedMap<String, MetricValues> securityQuotes = sortBy == null
+                ? errorsAndQuotes.right()
+                : Util.sortMetricValueTable(errorsAndQuotes.right(), sortBy);
 
         List<String> labels = new ArrayList<>(List.of("Symbol"));
         metrics.forEach(metric -> labels.add(metric.label()));
-        List<List<String>> rows = securityQuotes.stream()
+        List<List<String>> rows = securityQuotes.entrySet().stream()
                 .map(QuotesCommand::toRow)
                 .toList();
         String rowFormat = IntStream.range(0, labels.size())
@@ -82,6 +82,7 @@ public class QuotesCommand implements Callable<Integer> {
         out.printf("Fetched in %.3f seconds%n", findSeconds);
         return errors.isEmpty() ? 0 : 1;
     }
+
 
     private void printErrors(Map<String, Failure<MetricValues>> errors) {
         PrintWriter err = spec.commandLine().getErr();
