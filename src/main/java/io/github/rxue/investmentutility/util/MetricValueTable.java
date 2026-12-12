@@ -1,7 +1,6 @@
 package io.github.rxue.investmentutility.util;
 
 import io.github.rxue.investmentutility.vo.Metric;
-import io.github.rxue.investmentutility.vo.Pair;
 
 import java.util.ArrayList;
 import java.util.Collections;
