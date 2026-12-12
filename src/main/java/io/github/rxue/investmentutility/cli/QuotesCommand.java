@@ -6,8 +6,7 @@ import io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary.Ya
 import io.github.rxue.investmentutility.util.Failure;
 import io.github.rxue.investmentutility.util.Failure.ResponseError;
 import io.github.rxue.investmentutility.util.Failure.TechnicalError;
-import io.github.rxue.investmentutility.util.Util;
-import io.github.rxue.investmentutility.vo.MetricValues;
+import io.github.rxue.investmentutility.util.MetricValueTable;
 import io.github.rxue.investmentutility.vo.Pair;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -57,19 +56,19 @@ public class QuotesCommand implements Callable<Integer> {
         }
         SequencedSet<String> tickerSymbolSet = tickerSymbols();
         long findStartNanos = System.nanoTime();
-        Pair<Map<String, Failure<MetricValues>>, SequencedMap<String, MetricValues>> errorsAndQuotes =
+        Pair<Map<String, Failure<Comparable<?>[]>>, MetricValueTable> errorsAndQuotes =
                 newFetcher().fetch(tickerSymbolSet, metrics);
         double findSeconds = (System.nanoTime() - findStartNanos) / 1_000_000_000.0;
 
-        Map<String, Failure<MetricValues>> errors = errorsAndQuotes.left();
+        Map<String, Failure<Comparable<?>[]>> errors = errorsAndQuotes.left();
         printErrors(errors);
-        SequencedMap<String, MetricValues> securityQuotes = sortBy == null
+        MetricValueTable securityQuotes = sortBy == null
                 ? errorsAndQuotes.right()
-                : Util.sortMetricValueTable(errorsAndQuotes.right(), sortBy);
+                : errorsAndQuotes.right().sortBy(sortBy);
 
         List<String> labels = new ArrayList<>(List.of("Symbol"));
-        metrics.forEach(metric -> labels.add(metric.label()));
-        List<List<String>> rows = securityQuotes.entrySet().stream()
+        securityQuotes.metrics().forEach(metric -> labels.add(metric.label()));
+        List<List<String>> rows = securityQuotes.valueRows().stream()
                 .map(QuotesCommand::toRow)
                 .toList();
         String rowFormat = IntStream.range(0, labels.size())
@@ -84,7 +83,7 @@ public class QuotesCommand implements Callable<Integer> {
     }
 
 
-    private void printErrors(Map<String, Failure<MetricValues>> errors) {
+    private void printErrors(Map<String, Failure<Comparable<?>[]>> errors) {
         PrintWriter err = spec.commandLine().getErr();
         errors.forEach((tickerSymbol, error) -> {
             switch (error) {
@@ -96,9 +95,11 @@ public class QuotesCommand implements Callable<Integer> {
         });
     }
 
-    private static List<String> toRow(Map.Entry<String, MetricValues> securityQuote) {
-        List<String> row = new ArrayList<>(List.of(securityQuote.getKey()));
-        securityQuote.getValue().values().forEach(value -> row.add(String.valueOf(value)));
+    private static List<String> toRow(Pair<String, Comparable<?>[]> securityQuote) {
+        List<String> row = new ArrayList<>(List.of(securityQuote.left()));
+        for (Comparable<?> value : securityQuote.right()) {
+            row.add(String.valueOf(value));
+        }
         return row;
     }
 

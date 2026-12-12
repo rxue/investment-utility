@@ -7,7 +7,6 @@ import io.github.rxue.investmentutility.vo.Money;
 import io.github.rxue.investmentutility.util.Failure;
 import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.FormattedNumber;
-import io.github.rxue.investmentutility.vo.MetricValues;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -30,16 +29,18 @@ class SingleSecurityQuoteFetcher {
         this.fxRateFetcher = new EcbFxRateFetcher(httpClient,objectMapper);
         this.fxRateCache = fxRateCache;
     }
-    Result<MetricValues> fetch(String security) {
-        Result<Map<YahooQuoteMetric,Comparable<?>>> yahooMetricValuesResult = quoteSummaryFetcher.fetch(security, yahooQuoteMetrics);
+    /**
+     * @return on success a row whose first column is the given security id, followed by one value per metric in the
+     * order of the metrics given to the constructor, {@code null} where Yahoo has no value
+     */
+    Result<Comparable<?>[]> fetch(String securityId) {
+        Result<Map<YahooQuoteMetric,Comparable<?>>> yahooMetricValuesResult = quoteSummaryFetcher.fetch(securityId, yahooQuoteMetrics);
         return switch(yahooMetricValuesResult) {
             case Failure.ResponseError<Map<YahooQuoteMetric,Comparable<?>>> (int statusCode, String description) -> new Failure.ResponseError<>(statusCode, description);
             case Failure.TechnicalError<Map<YahooQuoteMetric,Comparable<?>>> (String description, Throwable cause) -> new Failure.TechnicalError<>(description, cause);
             case Result.Success<Map<YahooQuoteMetric, Comparable<?>>>(Map<YahooQuoteMetric, Comparable<?>> yahooMetricValues) -> {
-                MetricValues metricValues;
                 try {
-                    metricValues = getMetricValues(yahooMetricValues);
-                    yield new Result.Success<>(metricValues);
+                    yield new Result.Success<>(getValueRow(securityId, yahooMetricValues));
                 } catch (IOException e) {
                     yield new Failure.TechnicalError<>("Network fails when fetching fx rate", e);
                 } catch (InterruptedException e) {
@@ -49,8 +50,10 @@ class SingleSecurityQuoteFetcher {
             }
         };
     }
-    private MetricValues getMetricValues(Map<YahooQuoteMetric,Comparable<?>> yahooMetricValues) throws IOException,InterruptedException {
-        MetricValues.Builder valuesBuilder = new MetricValues.Builder();
+    private Comparable<?>[] getValueRow(String security, Map<YahooQuoteMetric,Comparable<?>> yahooMetricValues) throws IOException,InterruptedException {
+        Comparable<?>[] row = new Comparable<?>[quoteMetrics.size() + 1];
+        row[0] = security;
+        int columnIndex = 1;
         for (QuoteMetric quoteMetric : quoteMetrics) {
             Comparable<?> value = switch (quoteMetric) {
                 case LONG_NAME -> yahooMetricValues.get(YahooQuoteMetric.LONG_NAME);
@@ -68,9 +71,9 @@ class SingleSecurityQuoteFetcher {
                     yield FormattedNumber.ofMoney(valueInEuro);
                 }
             };
-            valuesBuilder.add(quoteMetric, value);
+            row[columnIndex++] = value;
         }
-        return valuesBuilder.build();
+        return row;
     }
 
     /**

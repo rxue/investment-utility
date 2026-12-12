@@ -3,7 +3,6 @@ package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.vo.Money;
 import io.github.rxue.investmentutility.util.Result;
-import io.github.rxue.investmentutility.vo.MetricValues;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 
@@ -29,15 +28,17 @@ class SingleSecurityQuoteFetcherIT {
         SingleSecurityQuoteFetcher fetcher = new SingleSecurityQuoteFetcher(httpClient, new ObjectMapper(),
                 new LinkedHashSet<>(List.of(QuoteMetric.REGULAR_MARKET_PRICE)), new HashMap<>());
 
-        Result<MetricValues> result = fetcher.fetch("PFE");
+        Result<Comparable<?>[]> result = fetcher.fetch("PFE");
 
-        MetricValues values = switch (result) {
-            case Result.Success<MetricValues>(MetricValues value) -> value;
+        Comparable<?>[] row = switch (result) {
+            case Result.Success<Comparable<?>[]>(Comparable<?>[] value) -> value;
             default -> fail("expected a success but got " + result);
         };
-        assertEquals(List.of(QuoteMetric.REGULAR_MARKET_PRICE), values.metricList());
+        // the security id, then one value per metric
+        assertEquals(2, row.length);
+        assertEquals("PFE", row[0]);
         // a live price: only its currency and sign can be checked
-        Money price = (Money) values.valueOf(QuoteMetric.REGULAR_MARKET_PRICE);
+        Money price = (Money) row[1];
         assertEquals("USD", price.currency());
         assertTrue(price.formattedNumber().rawValue() > 0, "non-positive price: " + price);
     }

@@ -3,8 +3,8 @@ package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
 import io.github.rxue.investmentutility.marketquote.SecurityQuoteFetcher;
 import io.github.rxue.investmentutility.util.Failure;
+import io.github.rxue.investmentutility.util.MetricValueTable;
 import io.github.rxue.investmentutility.util.Result;
-import io.github.rxue.investmentutility.vo.MetricValues;
 import io.github.rxue.investmentutility.vo.Pair;
 import tools.jackson.databind.ObjectMapper;
 
@@ -24,39 +24,43 @@ public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
     /**
      * Fetches the securities one after another. The fx rate of each currency is fetched at most once per call.
      * <p>
-     * A security whose quote was fetched but whose price could not be converted to euro is in both maps: on the right
-     * with a null euro price and its other values, on the left with the reason.
+     * A security whose quote was fetched but whose price could not be converted to euro is in both results: in the
+     * table with a null euro price and its other values, among the errors with the reason.
      *
-     * @return the errors on the left and the fetched metric values on the right, each in the order of the given
-     * security ids
+     * @return the errors on the left and the table of fetched metric values on the right, its columns in the order
+     * of the given metrics and its rows in the order of the given security ids
      */
     @Override
-    public Pair<Map<String, Failure<MetricValues>>,SequencedMap<String, MetricValues>> fetch(SequencedSet<String> yahooSymbols, SequencedSet<QuoteMetric> quoteMetrics) {
-        Map<String,Failure<MetricValues>> securitiesFailedInFetch = new HashMap<>();
-        SequencedMap<String,MetricValues> successResult = new LinkedHashMap<>();
+    public Pair<Map<String,Failure<Comparable<?>[]>>,MetricValueTable> fetch(SequencedSet<String> yahooSymbols, SequencedSet<QuoteMetric> quoteMetrics) {
+        Map<String,Failure<Comparable<?>[]>> securitiesFailedInFetch = new HashMap<>();
+        MetricValueTable.Builder successResult = new MetricValueTable.Builder(quoteMetrics);
         SingleSecurityQuoteFetcher singleFetcher = new SingleSecurityQuoteFetcher(httpClient,
                 new ObjectMapper(),
                 quoteMetrics,
                 new HashMap<>());
         boolean fetch = true;
         for (String yahooSymbol : yahooSymbols) {
-            Result<MetricValues> fetchedValues;
             if (fetch) {
-                fetchedValues = singleFetcher.fetch(yahooSymbol);
-                switch (fetchedValues) {
-                    case Failure.ResponseError<MetricValues>(int statusCode, String cause) ->
-                            securitiesFailedInFetch.put(yahooSymbol, new Failure.ResponseError<>(statusCode, cause));
-                    case Failure.TechnicalError<MetricValues> (String description ,Throwable cause) -> {
-                        securitiesFailedInFetch.put(yahooSymbol, new Failure.TechnicalError<>(description, cause));
+                switch (singleFetcher.fetch(yahooSymbol)) {
+                    case Failure.ResponseError<Comparable<?>[]> responseError ->
+                            securitiesFailedInFetch.put(yahooSymbol, responseError);
+                    case Failure.TechnicalError<Comparable<?>[]> technicalError -> {
+                        securitiesFailedInFetch.put(yahooSymbol, technicalError);
                         fetch = false;
                     }
-                    case Result.Success<MetricValues> s -> successResult.put(yahooSymbol, s.value());
+                    case Result.Success<Comparable<?>[]>(Comparable<?>[] row) -> {
+                        // row[0] is the security id, row[i] the value of the i-th metric
+                        int columnIndex = 1;
+                        for (QuoteMetric quoteMetric : quoteMetrics) {
+                            successResult.add(yahooSymbol, quoteMetric, row[columnIndex++]);
+                        }
+                    }
                 }
             } else {
                 securitiesFailedInFetch.put(yahooSymbol, new Failure.TechnicalError<>("Task aborted due to technical problems such as network error or thread interruption", null));
             }
         }
-        return new Pair<>(Collections.unmodifiableMap(securitiesFailedInFetch),Collections.unmodifiableSequencedMap(successResult));
+        return new Pair<>(Collections.unmodifiableMap(securitiesFailedInFetch),successResult.build());
     }
 
 
