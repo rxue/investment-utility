@@ -56,11 +56,11 @@ public class QuotesCommand implements Callable<Integer> {
         }
         SequencedSet<String> tickerSymbolSet = tickerSymbols();
         long findStartNanos = System.nanoTime();
-        Pair<Map<String, Failure<Comparable<?>[]>>, MetricValueTable> errorsAndQuotes =
+        Pair<Map<String, Failure>, MetricValueTable> errorsAndQuotes =
                 newFetcher().fetch(tickerSymbolSet, metrics);
         double findSeconds = (System.nanoTime() - findStartNanos) / 1_000_000_000.0;
 
-        Map<String, Failure<Comparable<?>[]>> errors = errorsAndQuotes.left();
+        Map<String, Failure> errors = errorsAndQuotes.left();
         printErrors(errors);
         MetricValueTable securityQuotes = sortBy == null
                 ? errorsAndQuotes.right()
@@ -83,7 +83,7 @@ public class QuotesCommand implements Callable<Integer> {
     }
 
 
-    private void printErrors(Map<String, Failure<Comparable<?>[]>> errors) {
+    private void printErrors(Map<String, Failure> errors) {
         PrintWriter err = spec.commandLine().getErr();
         errors.forEach((tickerSymbol, error) -> {
             switch (error) {

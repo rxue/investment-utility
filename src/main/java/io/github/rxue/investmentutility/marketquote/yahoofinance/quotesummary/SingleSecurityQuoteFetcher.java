@@ -36,15 +36,15 @@ class SingleSecurityQuoteFetcher {
     Result<Comparable<?>[]> fetch(String securityId) {
         Result<Map<YahooQuoteMetric,Comparable<?>>> yahooMetricValuesResult = quoteSummaryFetcher.fetch(securityId, yahooQuoteMetrics);
         return switch(yahooMetricValuesResult) {
-            case Failure.ResponseError<Map<YahooQuoteMetric,Comparable<?>>> (int statusCode, String description) -> new Failure.ResponseError<>(statusCode, description);
-            case Failure.TechnicalError<Map<YahooQuoteMetric,Comparable<?>>> (String description, Throwable cause) -> new Failure.TechnicalError<>(description, cause);
+            case Failure.ResponseError(int statusCode, String description) -> new Failure.ResponseError(statusCode, description);
+            case Failure.TechnicalError(String description, Throwable cause) -> new Failure.TechnicalError(description, cause);
             case Result.Success<Map<YahooQuoteMetric, Comparable<?>>>(Map<YahooQuoteMetric, Comparable<?>> yahooMetricValues) -> {
                 try {
                     yield new Result.Success<>(getValueRow(securityId, yahooMetricValues));
                 } catch (IOException e) {
-                    yield new Failure.TechnicalError<>("Network fails when fetching fx rate", e);
+                    yield new Failure.TechnicalError("Network fails when fetching fx rate", e);
                 } catch (InterruptedException e) {
-                    yield new Failure.TechnicalError<>("Task aborted when fetching fx rate", e);
+                    yield new Failure.TechnicalError("Task aborted when fetching fx rate", e);
                 }
 
             }

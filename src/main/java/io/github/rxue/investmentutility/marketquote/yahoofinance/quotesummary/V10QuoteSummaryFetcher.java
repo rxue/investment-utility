@@ -2,7 +2,6 @@ package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
 
 import io.github.rxue.investmentutility.util.Failure;
 import io.github.rxue.investmentutility.util.Failure.ResponseError;
-import io.github.rxue.investmentutility.util.Failure.TechnicalError;
 import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.FormattedNumber;
 import tools.jackson.databind.JsonNode;
@@ -54,13 +53,13 @@ class V10QuoteSummaryFetcher {
         try {
             response = summaryRequestSender.send(securityId, modules);
         } catch (IOException e) {
-            return new Failure.TechnicalError<>("Network fails when fetching quote from Yahoo Finance", e);
+            return new Failure.TechnicalError("Network fails when fetching quote from Yahoo Finance", e);
         } catch (InterruptedException e) {
-            return new Failure.TechnicalError<>("Task aborted when fetching quote from Yahoo Finance", e);
+            return new Failure.TechnicalError("Task aborted when fetching quote from Yahoo Finance", e);
         }
         QuoteSummaryJsonParser jsonParser = new QuoteSummaryJsonParser(objectMapper, response.body());
         if (response.statusCode() != OK)
-            return new ResponseError<>(response.statusCode(), jsonParser.getError());
+            return new ResponseError(response.statusCode(), jsonParser.getError());
         return new Result.Success<>(jsonParser.getMetricValues(quoteMetrics));
     }
 

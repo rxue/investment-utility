@@ -1,6 +1,6 @@
 package io.github.rxue.investmentutility.util;
 
-public sealed interface Failure<T> extends Result<T> {
+public sealed interface Failure extends Result {
     /**
      * The remote service answered, but with a non-success HTTP status.
      * <p>
@@ -19,8 +19,8 @@ public sealed interface Failure<T> extends Result<T> {
      * @param statusCode the HTTP status code
      * @param description     the error description from the JSON body if present, otherwise the raw body
      */
-    record ResponseError<T>(int statusCode, String description) implements Failure<T> {
+    record ResponseError(int statusCode, String description) implements Failure {
     }
-    record TechnicalError<T>(String description, Throwable cause) implements Failure<T> {
+    record TechnicalError(String description, Throwable cause) implements Failure {
     }
 }

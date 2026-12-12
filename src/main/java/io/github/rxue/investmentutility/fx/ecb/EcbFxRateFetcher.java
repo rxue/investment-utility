@@ -30,9 +30,9 @@ public class EcbFxRateFetcher implements FxRateFetcher {
             return new Result.Success<>(fetchRatesFromEuroToOrThrow(quoteCurrency, inclusiveDateRange));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new TechnicalError<>("Task canceled", e);
+            return new TechnicalError("Task canceled", e);
         } catch (IOException e) {
-            return new TechnicalError<>("Network connection error", e);
+            return new TechnicalError("Network connection error", e);
         }
     }
 

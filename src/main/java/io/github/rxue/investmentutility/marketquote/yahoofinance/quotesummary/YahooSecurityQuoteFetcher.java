@@ -31,8 +31,8 @@ public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
      * of the given metrics and its rows in the order of the given security ids
      */
     @Override
-    public Pair<Map<String,Failure<Comparable<?>[]>>,MetricValueTable> fetch(SequencedSet<String> yahooSymbols, SequencedSet<QuoteMetric> quoteMetrics) {
-        Map<String,Failure<Comparable<?>[]>> securitiesFailedInFetch = new HashMap<>();
+    public Pair<Map<String,Failure>,MetricValueTable> fetch(SequencedSet<String> yahooSymbols, SequencedSet<QuoteMetric> quoteMetrics) {
+        Map<String,Failure> securitiesFailedInFetch = new HashMap<>();
         MetricValueTable.Builder successResult = new MetricValueTable.Builder(quoteMetrics);
         SingleSecurityQuoteFetcher singleFetcher = new SingleSecurityQuoteFetcher(httpClient,
                 new ObjectMapper(),
@@ -42,9 +42,9 @@ public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
         for (String yahooSymbol : yahooSymbols) {
             if (fetch) {
                 switch (singleFetcher.fetch(yahooSymbol)) {
-                    case Failure.ResponseError<Comparable<?>[]> responseError ->
+                    case Failure.ResponseError responseError ->
                             securitiesFailedInFetch.put(yahooSymbol, responseError);
-                    case Failure.TechnicalError<Comparable<?>[]> technicalError -> {
+                    case Failure.TechnicalError technicalError -> {
                         securitiesFailedInFetch.put(yahooSymbol, technicalError);
                         fetch = false;
                     }
@@ -57,7 +57,7 @@ public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
                     }
                 }
             } else {
-                securitiesFailedInFetch.put(yahooSymbol, new Failure.TechnicalError<>("Task aborted due to technical problems such as network error or thread interruption", null));
+                securitiesFailedInFetch.put(yahooSymbol, new Failure.TechnicalError("Task aborted due to technical problems such as network error or thread interruption", null));
             }
         }
         return new Pair<>(Collections.unmodifiableMap(securitiesFailedInFetch),successResult.build());

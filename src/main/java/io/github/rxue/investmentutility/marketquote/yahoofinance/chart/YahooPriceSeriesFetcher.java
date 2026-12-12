@@ -34,9 +34,9 @@ public class YahooPriceSeriesFetcher implements PriceSeriesFetcher {
             return new Result.Success<>(pricesParser.apply(chartData.result()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return new TechnicalError<>("Fetch interrupted", e);
+            return new TechnicalError("Fetch interrupted", e);
         } catch (IOException e) {
-            return new TechnicalError<>("Network connection problem", e);
+            return new TechnicalError("Network connection problem", e);
         }
     }
 

@@ -8,5 +8,5 @@ import java.util.Map;
 import java.util.SequencedSet;
 
 public interface SecurityQuoteFetcher {
-    Pair<Map<String,Failure<Comparable<?>[]>>, MetricValueTable> fetch(SequencedSet<String> securityIds, SequencedSet<QuoteMetric> quoteMetrics);
+    Pair<Map<String,Failure>, MetricValueTable> fetch(SequencedSet<String> securityIds, SequencedSet<QuoteMetric> quoteMetrics);
 }
