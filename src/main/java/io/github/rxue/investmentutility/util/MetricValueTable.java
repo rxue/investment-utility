@@ -5,9 +5,9 @@ import io.github.rxue.investmentutility.vo.Pair;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -16,11 +16,14 @@ import java.util.SequencedSet;
 
 public final class MetricValueTable {
     private final List<Metric> metrics;
-    private final List<Pair<String,Comparable<?>[]>> values;
+    private final SequencedMap<String,Comparable<?>[]> rows;
 
-    private MetricValueTable(List<Metric> metrics, List<Pair<String,Comparable<?>[]>> values) {
+    /**
+     * @param rows taken over as is: the caller must not keep a reference to it or to its arrays
+     */
+    private MetricValueTable(List<Metric> metrics, SequencedMap<String,Comparable<?>[]> rows) {
         this.metrics = metrics;
-        this.values = values;
+        this.rows = Collections.unmodifiableSequencedMap(rows);
     }
 
     public Comparable<?> sum(Metric metric) {
@@ -35,15 +38,26 @@ public final class MetricValueTable {
     }
 
     /**
-     * @return the rows in row order, each a pair of the security id and its values, one value per metric in the
-     * order of {@link #metrics()}, {@code null} where a value is missing; the arrays are copies, so changing them
-     * does not change this table
+     * @return the security ids, i.e. the table's rows, in row order; unmodifiable
      */
-    public List<Pair<String,Comparable<?>[]>> valueRows() {
-        return values.stream()
-                .map(row -> new Pair<>(row.left(), row.right().clone()))
-                .toList();
+    public SequencedSet<String> securityIds() {
+        return rows.sequencedKeySet();
     }
+
+    /**
+     * @return the value of the given metric for the given security, or {@code null} if it is missing
+     * @throws IllegalArgumentException if the table has no row for the security or no column for the metric
+     */
+    public Comparable<?> valueOf(String securityId, Metric metric) {
+        Objects.requireNonNull(securityId, "securityId must not be null");
+        int columnIndex = columnIndexOf(metrics, metric);
+        Comparable<?>[] row = rows.get(securityId);
+        if (row == null) {
+            throw new IllegalArgumentException("Unknown security " + securityId + ", expected one of " + rows.keySet());
+        }
+        return row[columnIndex];
+    }
+
     /**
      * Sorts the rows by the value of one metric. The sort is stable: rows with equal values keep their order.
      *
@@ -53,12 +67,17 @@ public final class MetricValueTable {
     @SuppressWarnings("unchecked")
     public MetricValueTable sortBy(Metric metric) {
         int columnIndex = columnIndexOf(metrics, metric);
-        Comparator<Pair<String, Comparable<?>[]>> byColumn = Comparator.comparing(
-                row -> (Comparable<Object>) row.right()[columnIndex],
+        Comparator<Map.Entry<String, Comparable<?>[]>> byColumn = Comparator.comparing(
+                row -> (Comparable<Object>) row.getValue()[columnIndex],
                 Comparator.nullsLast(Comparator.naturalOrder()));
-        List<Pair<String, Comparable<?>[]>> sorted = new ArrayList<>(values);
+        List<Map.Entry<String, Comparable<?>[]>> sorted = new ArrayList<>(rows.entrySet());
         sorted.sort(byColumn);
-        return new MetricValueTable(metrics, List.copyOf(sorted));
+        SequencedMap<String, Comparable<?>[]> sortedRows = new LinkedHashMap<>();
+        for (Map.Entry<String, Comparable<?>[]> row : sorted) {
+            sortedRows.put(row.getKey(), row.getValue());
+        }
+        // the arrays are never changed after build, so the new table can share them
+        return new MetricValueTable(metrics, sortedRows);
     }
 
     private static int columnIndexOf(List<Metric> metrics, Metric metric) {
@@ -69,9 +88,10 @@ public final class MetricValueTable {
         }
         return columnIndex;
     }
+
     public static class Builder {
         private final List<Metric> metrics;
-        private final SequencedMap<String, Comparable<?>[]> rows = new LinkedHashMap<>();
+        private final SequencedMap<String,Comparable<?>[]> rows = new LinkedHashMap<>();
 
         public Builder(SequencedSet<? extends Metric> metrics) {
             Objects.requireNonNull(metrics, "metrics must not be null");
@@ -95,12 +115,15 @@ public final class MetricValueTable {
             return this;
         }
 
+        /**
+         * @return a table with copies of the rows added so far: adding more afterwards does not change it
+         */
         public MetricValueTable build() {
-            List<Pair<String, Comparable<?>[]>> values = new ArrayList<>(rows.size());
+            SequencedMap<String, Comparable<?>[]> copy = new LinkedHashMap<>();
             for (Map.Entry<String, Comparable<?>[]> row : rows.entrySet()) {
-                values.add(new Pair<>(row.getKey(), row.getValue().clone()));
+                copy.put(row.getKey(), row.getValue().clone());
             }
-            return new MetricValueTable(metrics, List.copyOf(values));
+            return new MetricValueTable(metrics, copy);
         }
     }
 }

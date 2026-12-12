@@ -7,6 +7,7 @@ import io.github.rxue.investmentutility.util.Failure;
 import io.github.rxue.investmentutility.util.Failure.ResponseError;
 import io.github.rxue.investmentutility.util.Failure.TechnicalError;
 import io.github.rxue.investmentutility.util.MetricValueTable;
+import io.github.rxue.investmentutility.vo.Metric;
 import io.github.rxue.investmentutility.vo.Pair;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -68,8 +69,8 @@ public class QuotesCommand implements Callable<Integer> {
 
         List<String> labels = new ArrayList<>(List.of("Symbol"));
         securityQuotes.metrics().forEach(metric -> labels.add(metric.label()));
-        List<List<String>> rows = securityQuotes.valueRows().stream()
-                .map(QuotesCommand::toRow)
+        List<List<String>> rows = securityQuotes.securityIds().stream()
+                .map(securityId -> toRow(securityQuotes, securityId))
                 .toList();
         String rowFormat = IntStream.range(0, labels.size())
                 .mapToObj(i -> "%-" + Math.max(labels.get(i).length(),
@@ -95,10 +96,10 @@ public class QuotesCommand implements Callable<Integer> {
         });
     }
 
-    private static List<String> toRow(Pair<String, Comparable<?>[]> securityQuote) {
-        List<String> row = new ArrayList<>(List.of(securityQuote.left()));
-        for (Comparable<?> value : securityQuote.right()) {
-            row.add(String.valueOf(value));
+    private static List<String> toRow(MetricValueTable securityQuotes, String securityId) {
+        List<String> row = new ArrayList<>(List.of(securityId));
+        for (Metric metric : securityQuotes.metrics()) {
+            row.add(String.valueOf(securityQuotes.valueOf(securityId, metric)));
         }
         return row;
     }
