@@ -65,7 +65,7 @@ class V10QuoteSummaryFetcherIT {
         switch (result) {
             case Result.Success<Map<YahooQuoteMetric, Comparable<?>>>(Map<YahooQuoteMetric, Comparable<?>> value) ->
                     fail("Not expected to get any value" + value);
-            case Failure<Map<YahooQuoteMetric, Comparable<?>>> failure -> {
+            case Failure failure -> {
                 assertNotNull(failure);
             }
         }
