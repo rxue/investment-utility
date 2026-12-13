@@ -25,10 +25,6 @@ public final class MetricValueTable {
         this.rows = Collections.unmodifiableSequencedMap(rows);
     }
 
-    public Comparable<?> sum(Metric metric) {
-        throw new UnsupportedOperationException();
-    }
-
     /**
      * @return the table's metrics, i.e. its columns, in column order; unmodifiable
      */
