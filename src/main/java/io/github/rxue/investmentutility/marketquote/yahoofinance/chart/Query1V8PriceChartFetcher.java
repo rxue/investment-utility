@@ -6,8 +6,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -65,11 +63,11 @@ class Query1V8PriceChartFetcher {
 
             JsonNode indicators = result.path("indicators");
             JsonNode closeNodes = indicators.path("quote").path(0).path("close");
-            BigDecimal[] closes = new BigDecimal[closeNodes.size()];
+            double[] closes = new double[closeNodes.size()];
             for (int i = 0; i < closes.length; i++) {
                 JsonNode close = closeNodes.path(i);
                 // the close is null for a day without trades; it is kept as null so that it stays aligned with its timestamp
-                closes[i] = close.isNumber() ? close.decimalValue().setScale(scale, RoundingMode.HALF_UP) : null;
+                closes[i] = close.isNumber() ? close.doubleValue() : null;
             }
             return new Chart.Result(new Chart.Meta(meta.path("currency").asString(), meta.path("regularMarketTime").asLong()),
                     timestamps,

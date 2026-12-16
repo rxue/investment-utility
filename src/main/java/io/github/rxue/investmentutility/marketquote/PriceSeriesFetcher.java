@@ -12,4 +12,5 @@ public interface PriceSeriesFetcher {
      */
     Result<DailyPriceSeries<Double>> fetchAdjustedClosePrices(String tickerSymbol, InclusiveDateRange inclusiveDateRange);
     Result<DailyPriceSeries<Long>> fetchClosePricesInCent(String tickerSymbol, InclusiveDateRange inclusiveDateRange);
+    DailyPriceSeries<Double> fetchClosePrices(String tickerSymbol, InclusiveDateRange dateRange);
 }

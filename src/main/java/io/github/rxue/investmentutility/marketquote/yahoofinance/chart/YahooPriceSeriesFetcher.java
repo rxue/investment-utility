@@ -8,6 +8,7 @@ import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.http.HttpClient;
@@ -54,16 +55,27 @@ public class YahooPriceSeriesFetcher implements PriceSeriesFetcher {
 
     @Override
     public Result<DailyPriceSeries<Long>> fetchClosePricesInCent(String tickerSymbol, InclusiveDateRange inclusiveDateRange) {
-        Function<Chart.Result,DailyPriceSeries<Long>> closePricesParser = result -> {
-            long[] timestamps = result.timestamp();
-            BigDecimal[] closes = result.indicator().quote().close();
-            // a day without trades has a null close, kept as null so that it stays aligned with its timestamp
-            Long[] closesInCent = Arrays.stream(closes)
-                    .map(close -> close.movePointRight(2).setScale(0, RoundingMode.HALF_UP).longValueExact())
-                    .toArray(Long[]::new);
-            return new YahooDailyPriceSeries(result.meta().currency(), timestamps, closesInCent);
-        };
-        return fetchDaily(tickerSymbol, inclusiveDateRange, closePricesParser);
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public DailyPriceSeries<Double> fetchClosePrices(String tickerSymbol, InclusiveDateRange dateRange) {
+        final Instant start = dateRange.from().atStartOfDay(ZoneOffset.UTC).toInstant();
+        final Instant end = dateRange.to().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        try {
+            Chart.Result chartResult = chartFetcher.fetchDaily(tickerSymbol, start.getEpochSecond(), end.getEpochSecond())
+                    .result();
+            long[] timestamps = chartResult.timestamp();
+            Double[] closes = Arrays.stream(chartResult.indicator().quote().close())
+                    .boxed()
+                    .toArray(Double[]::new);
+            return new YahooDailyPriceSeries<>(chartResult.meta().currency(), timestamps, closes);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
 }

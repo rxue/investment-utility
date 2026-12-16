@@ -17,7 +17,7 @@ record Chart(Result result, Error error) {
     record Indicators(Quote quote, double[] adjClose) {
     }
 
-    record Quote(BigDecimal[] close) {
+    record Quote(double[] close) {
     }
 
     record Error(String code, String description) {

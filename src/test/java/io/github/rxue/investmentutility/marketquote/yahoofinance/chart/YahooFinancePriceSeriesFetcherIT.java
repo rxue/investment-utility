@@ -2,7 +2,6 @@ package io.github.rxue.investmentutility.marketquote.yahoofinance.chart;
 
 import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
 import io.github.rxue.investmentutility.vo.DailyValue;
-import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -26,21 +25,19 @@ class YahooFinancePriceSeriesFetcherIT {
             new YahooPriceSeriesFetcher(new Query1V8PriceChartFetcher(httpClient, objectMapper));
 
     @Test
-    void fetchClosePrices_InCent_2_trading_days() {
+    void fetchClosePrices_2_trading_days() {
         // Friday 2.1.2026 and Monday 5.1.2026, the weekend in between has no close
         InclusiveDateRange dateRange = new InclusiveDateRange(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 5));
-        Result<DailyPriceSeries<Long>> result = fetcher.fetchClosePricesInCent("PFE", dateRange);
+        DailyPriceSeries<Double> series = fetcher.fetchClosePrices("PFE", dateRange);
 
-        DailyPriceSeries<Long> series = switch (result) {
-            case Result.Success<DailyPriceSeries<Long>>(DailyPriceSeries<Long> value) -> value;
-            default -> fail("expected a success but got " + result);
-        };
         assertEquals("USD", series.currency());
-        // the keys are the epoch seconds of the session opens, 9:30 New York time; prices in cent
-        List<DailyValue<Long>> dailyValueList = series.dailyValues();
+        List<DailyValue<Double>> dailyValueList = series.dailyValues();
 
-        assertEquals(new DailyValue<>(LocalDate.of(2026, 1, 2),2518L), dailyValueList.get(0));
-        assertEquals(new DailyValue<>(LocalDate.of(2026, 1, 5),2517L), dailyValueList.get(1));
+        assertEquals(2, dailyValueList.size());
+        assertEquals(LocalDate.of(2026, 1, 2), dailyValueList.get(0).date());
+        assertEquals(25.18, dailyValueList.get(0).value(), DELTA);
+        assertEquals(LocalDate.of(2026, 1, 5), dailyValueList.get(1).date());
+        assertEquals(25.17, dailyValueList.get(1).value(), DELTA);
     }
 
 }
