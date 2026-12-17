@@ -16,7 +16,6 @@ import java.net.http.HttpClient;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.function.Function;
 
@@ -47,23 +46,6 @@ public class YahooPriceSeriesFetcher implements PriceSeriesFetcher {
     }
 
     @Override
-    public Result<DailyPriceSeries<Double>> fetchAdjustedClosePrices(String tickerSymbol, InclusiveDateRange inclusiveDateRange) {
-        Function<Chart.Result, DailyPriceSeries<Double>> adjustedClosePricesParser = result -> {
-            long[] timestamps = result.timestamp();
-            Double[] adjustedCloses = Arrays.stream(result.indicator().adjClose())
-                    .boxed()
-                    .toArray(Double[]::new);
-            return new YahooDailyPriceSeries<>(result.meta().currency(), timestamps, adjustedCloses);
-        };
-        return fetchDaily(tickerSymbol, inclusiveDateRange, adjustedClosePricesParser);
-    }
-
-    @Override
-    public Result<DailyPriceSeries<Long>> fetchClosePricesInCent(String tickerSymbol, InclusiveDateRange inclusiveDateRange) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override
     public DailyValueSeries fetchClosePrices(String tickerSymbol, InclusiveDateRange dateRange) {
         Chart.Result chartResult = fetchChartWithBackwardDays(tickerSymbol, dateRange);
         double[] closes = chartResult.indicator().quote().close();
@@ -71,7 +53,7 @@ public class YahooPriceSeriesFetcher implements PriceSeriesFetcher {
     }
 
     @Override
-    public DailyValueSeries fetchAdjustedClosePrices2(String tickerSymbol, InclusiveDateRange inclusiveDateRange) {
+    public DailyValueSeries fetchAdjustedClosePrices(String tickerSymbol, InclusiveDateRange inclusiveDateRange) {
         Chart.Result chartResult = fetchChartWithBackwardDays(tickerSymbol, inclusiveDateRange);
         double[] adjustedCloses = chartResult.indicator().adjClose();
         return generateSeries(inclusiveDateRange, chartResult.timestamp(), adjustedCloses);
