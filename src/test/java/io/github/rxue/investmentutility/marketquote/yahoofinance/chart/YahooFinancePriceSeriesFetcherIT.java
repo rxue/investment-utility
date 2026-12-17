@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.chart;
 
+import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
 import io.github.rxue.investmentutility.vo.DailyDouble;
-import io.github.rxue.investmentutility.vo.DailyValueSeries;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -28,7 +28,7 @@ class YahooFinancePriceSeriesFetcherIT {
     void fetchClosePrices_2_trading_days() {
         // Friday 2.1.2026 and Monday 5.1.2026, the weekend in between has no close
         InclusiveDateRange dateRange = new InclusiveDateRange(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 6));
-        DailyValueSeries series = fetcher.fetchClosePrices("PFE", dateRange);
+        DailyPriceSeries series = fetcher.fetchClosePrices("PFE", dateRange);
         Iterator<DailyDouble> seriesIterator = series.iterator();
         DailyDouble firstValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026,1,2), firstValue.date(), "Friday");
@@ -52,7 +52,7 @@ class YahooFinancePriceSeriesFetcherIT {
     void fetchClosePrices_first_trading_day_holiday() {
         // Friday 2.1.2026 and Monday 5.1.2026, the weekend in between has no close
         InclusiveDateRange dateRange = new InclusiveDateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2));
-        DailyValueSeries series = fetcher.fetchClosePrices("PFE", dateRange);
+        DailyPriceSeries series = fetcher.fetchClosePrices("PFE", dateRange);
         Iterator<DailyDouble> seriesIterator = series.iterator();
         DailyDouble firstValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026,1,1), firstValue.date());
@@ -67,7 +67,7 @@ class YahooFinancePriceSeriesFetcherIT {
     void fetchClosePrices_end_date_is_weekend() {
         // Friday 2.1.2026 and Monday 5.1.2026, the weekend in between has no close
         InclusiveDateRange dateRange = new InclusiveDateRange(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 3));
-        DailyValueSeries series = fetcher.fetchClosePrices("PFE", dateRange);
+        DailyPriceSeries series = fetcher.fetchClosePrices("PFE", dateRange);
         Iterator<DailyDouble> seriesIterator = series.iterator();
         DailyDouble firstValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026,1,2), firstValue.date(), "Friday");

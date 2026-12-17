@@ -49,6 +49,7 @@ class EcbExchangeRateFetcher {
         public ExchangeRates to(String jsonContent) {
             final JsonNode root = objectMapper.readTree(jsonContent);
             JsonNode observationsNode = root.at("/dataSets/0/series/0:0:0:0:0/observations");
+            //observations value is a double array and elements can be null in the response data
             Map<String, Double[]> observations = objectMapper
                     .readerFor(new TypeReference<Map<String, Double[]>>() {})
                     .readValue(observationsNode);

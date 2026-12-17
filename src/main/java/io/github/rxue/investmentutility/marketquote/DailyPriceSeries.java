@@ -1,10 +1,7 @@
 package io.github.rxue.investmentutility.marketquote;
 
-import io.github.rxue.investmentutility.vo.DailyValue;
+import io.github.rxue.investmentutility.vo.DailyDouble;
 
-import java.util.List;
-
-public interface DailyPriceSeries<V> {
+public interface DailyPriceSeries extends Iterable<DailyDouble> {
     String currency();
-    List<DailyValue<V>> dailyValues();
 }

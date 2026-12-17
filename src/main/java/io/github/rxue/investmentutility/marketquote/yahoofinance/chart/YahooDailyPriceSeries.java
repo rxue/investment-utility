@@ -1,28 +1,26 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.chart;
 
 import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
-import io.github.rxue.investmentutility.vo.DailyValue;
+import io.github.rxue.investmentutility.vo.DailyDouble;
+import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.Iterator;
 
-final class YahooDailyPriceSeries<T> implements DailyPriceSeries<T> {
+final class YahooDailyPriceSeries implements DailyPriceSeries {
+    private final InclusiveDateRange dateRange;
     private final String currency;
     private final long[] utcTimestamps;
-    private final T[] values;
-    public YahooDailyPriceSeries(String currency, long[] utcTimestamps, T[] values) {
+    private final double[] values;
+    public YahooDailyPriceSeries(InclusiveDateRange dateRange,
+                                 String currency,
+                                 long[] utcTimestamps,
+                                 double[] values) {
+        this.dateRange = dateRange;
         this.currency = currency;
         this.utcTimestamps = utcTimestamps;
         this.values = values;
-    }
-
-    private static Long getEpochDay(Long utcTimestamp) {
-        return LocalDate.ofInstant(Instant.ofEpochSecond(utcTimestamp), ZoneOffset.UTC)
-                .toEpochDay();
     }
 
     @Override
@@ -30,14 +28,39 @@ final class YahooDailyPriceSeries<T> implements DailyPriceSeries<T> {
         return currency;
     }
 
-    @Override
-    public List<DailyValue<T>> dailyValues() {
-        List<DailyValue<T>> result = new ArrayList<>();
-        for (int i = 0; i < utcTimestamps.length; i++) {
-            long epochDay = getEpochDay(utcTimestamps[i]);
-            result.add(new DailyValue<>(LocalDate.ofEpochDay(epochDay), values[i]));
-        }
-        return Collections.unmodifiableList(result);
-    }
 
+    @Override
+    public Iterator<DailyDouble> iterator() {
+        return new Iterator<>() {
+            private LocalDate currentDate = dateRange.from();
+            private int valueIndex = 0;
+
+            @Override
+            public boolean hasNext() {
+                return !currentDate.isAfter(dateRange.to());
+            }
+
+            @Override
+            public DailyDouble next() {
+                valueIndex = moveIndex();
+                DailyDouble result = new DailyDouble(currentDate, values[valueIndex]);
+                currentDate = currentDate.plusDays(1);
+                return result;
+            }
+
+            private int moveIndex() {
+                long currentDateEpochSecond = currentDate.atStartOfDay(ZoneOffset.UTC).toEpochSecond();
+                int i;
+                for (i = valueIndex; i < utcTimestamps.length; i++) {
+                    //case: current date is 2026-01-02 and timestamps[i] is 2026-01-02 14:30:00
+                    if (utcTimestamps[i] > currentDateEpochSecond && utcTimestamps[i] - currentDateEpochSecond < 60 * 60 * 24) {
+                        return i;
+                    } else if (utcTimestamps[i] > currentDateEpochSecond) {
+                        return i - 1;
+                    }
+                }
+                return i - 1;
+            }
+        };
+    }
 }
