@@ -1,6 +1,8 @@
 package io.github.rxue.investmentutility.marketquote;
 
 import io.github.rxue.investmentutility.util.Result;
+import io.github.rxue.investmentutility.vo.DailyValue;
+import io.github.rxue.investmentutility.vo.DailyValueSeries;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 
 public interface PriceSeriesFetcher {
@@ -12,5 +14,7 @@ public interface PriceSeriesFetcher {
      */
     Result<DailyPriceSeries<Double>> fetchAdjustedClosePrices(String tickerSymbol, InclusiveDateRange inclusiveDateRange);
     Result<DailyPriceSeries<Long>> fetchClosePricesInCent(String tickerSymbol, InclusiveDateRange inclusiveDateRange);
-    DailyPriceSeries<Double> fetchClosePrices(String tickerSymbol, InclusiveDateRange dateRange);
+    DailyValueSeries fetchClosePrices(String tickerSymbol, InclusiveDateRange dateRange);
+    DailyValueSeries fetchAdjustedClosePrices2(String tickerSymbol, InclusiveDateRange inclusiveDateRange);
+
 }
