@@ -4,6 +4,7 @@ import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
 import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Iterator;
@@ -13,6 +14,7 @@ final class YahooDailyPriceSeries implements DailyPriceSeries {
     private final String currency;
     private final long[] utcTimestamps;
     private final double[] values;
+    private int index;
     public YahooDailyPriceSeries(InclusiveDateRange dateRange,
                                  String currency,
                                  long[] utcTimestamps,
@@ -62,5 +64,32 @@ final class YahooDailyPriceSeries implements DailyPriceSeries {
                 return i - 1;
             }
         };
+    }
+
+    /**
+     * Gets the close of the given date, or the latest close before it if there is no trading on that date.
+     * The instance variable index is kept as a cursor between calls, so that lookups of nearby dates
+     * (e.g. ascending or descending one by one) need to move it only a few steps.
+     *
+     * @param date the date within the date range
+     * @return the close with the actual date of it, which is before the given date if there is no trading on that date
+     * @throws IllegalArgumentException if the date is outside the date range
+     * @throws IllegalStateException if there is no close on or before the date
+     */
+    @Override
+    public DailyValue get(LocalDate date) {
+        if (!dateRange.contains(date))
+            throw new IllegalArgumentException();
+        while (index > 0 && tradingDate(index).isAfter(date))
+            index--;
+        while (index < utcTimestamps.length - 1 && !tradingDate(index + 1).isAfter(date))
+            index++;
+        if (tradingDate(index).isAfter(date))
+            throw new IllegalStateException();
+        return new DailyValue(tradingDate(index), values[index]);
+    }
+
+    private LocalDate tradingDate(int i) {
+        return Instant.ofEpochSecond(utcTimestamps[i]).atZone(ZoneOffset.UTC).toLocalDate();
     }
 }

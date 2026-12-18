@@ -49,6 +49,32 @@ public class YahooDailyPriceSeriesTest {
     }
 
     @Test
+    void get_2_trading_days() {
+        // Friday 2.1.2026 and Monday 5.1.2026, the weekend in between has no close
+        InclusiveDateRange dateRange = new InclusiveDateRange(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 6));
+        long[] timestamps = {
+                marketOpen(LocalDate.of(2025, 12, 31)),
+                marketOpen(LocalDate.of(2026, 1, 2)),
+                marketOpen(LocalDate.of(2026, 1, 5)),
+                marketOpen(LocalDate.of(2026, 1, 6))
+        };
+        double[] closes = {24.90, 25.18, 25.17, 25.43};
+        DailyPriceSeries series = new YahooDailyPriceSeries(dateRange, "USD", timestamps, closes);
+        // ascending
+        assertEquals(new DailyValue(LocalDate.of(2026, 1, 2), 25.18), series.get(LocalDate.of(2026, 1, 2)), "Friday");
+        assertEquals(new DailyValue(LocalDate.of(2026, 1, 2), 25.18), series.get(LocalDate.of(2026, 1, 3)), "Saturday");
+        assertEquals(new DailyValue(LocalDate.of(2026, 1, 2), 25.18), series.get(LocalDate.of(2026, 1, 4)), "Sunday");
+        assertEquals(new DailyValue(LocalDate.of(2026, 1, 5), 25.17), series.get(LocalDate.of(2026, 1, 5)), "Monday");
+        assertEquals(new DailyValue(LocalDate.of(2026, 1, 6), 25.43), series.get(LocalDate.of(2026, 1, 6)), "Tuesday");
+        // descending, the index moves backward
+        assertEquals(new DailyValue(LocalDate.of(2026, 1, 2), 25.18), series.get(LocalDate.of(2026, 1, 4)), "Sunday");
+        assertEquals(new DailyValue(LocalDate.of(2026, 1, 2), 25.18), series.get(LocalDate.of(2026, 1, 2)), "Friday");
+        // out of range, 31.12.2025 has a close but is before the range
+        assertThrows(IllegalArgumentException.class, () -> series.get(LocalDate.of(2025, 12, 31)));
+        assertThrows(IllegalArgumentException.class, () -> series.get(LocalDate.of(2026, 1, 7)));
+    }
+
+    @Test
     void iterator_first_trading_day_holiday() {
         // Thursday 1.1.2026 is a holiday, the close of Wednesday 31.12.2025 is carried forward
         InclusiveDateRange dateRange = new InclusiveDateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2));
