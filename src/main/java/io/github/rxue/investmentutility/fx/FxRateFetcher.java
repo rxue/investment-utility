@@ -12,9 +12,16 @@ public interface FxRateFetcher {
 
     default DailyValue fetchRateFromEuroTo(String quoteCurrency, LocalDate date) throws IOException,InterruptedException {
         LocalDate adjustedStartDate = date.minusDays(Util.getBackwardDays());
-        DailyValueSeries result = fetchRatesFromEuroTo(quoteCurrency, new InclusiveDateRange(adjustedStartDate, date));
+        DailyValueSeries result = fetchRatesFromEuroToOrThrows(quoteCurrency, new InclusiveDateRange(adjustedStartDate, date));
         return result.get(date);
     }
-    DailyValueSeries fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException,InterruptedException;
+    DailyValueSeries fetchRatesFromEuroToOrThrows(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException,InterruptedException;
+    default DailyValueSeries fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange dateRang) {
+        try {
+            return fetchRatesFromEuroToOrThrows(quoteCurrency, dateRang);
+        } catch (IOException | InterruptedException e) {
+            throw new FxRateFetchException(e);
+        }
+    }
 
 }

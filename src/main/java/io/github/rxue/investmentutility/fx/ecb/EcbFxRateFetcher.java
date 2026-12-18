@@ -23,7 +23,7 @@ public class EcbFxRateFetcher implements FxRateFetcher {
     }
 
     @Override
-    public DailyValueSeries fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException, InterruptedException {
+    public DailyValueSeries fetchRatesFromEuroToOrThrows(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException, InterruptedException {
         LocalDate startDate = inclusiveDateRange.from();
         ExchangeRates exchangeRates = exchangeRateFetcher.fetch(quoteCurrency, startDate, inclusiveDateRange.to());
         return toFxRateSeries(exchangeRates, inclusiveDateRange);
