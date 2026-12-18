@@ -3,6 +3,7 @@ package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
 import io.github.rxue.investmentutility.fx.FxRateFetcher;
 import io.github.rxue.investmentutility.fx.ecb.EcbFxRateFetcher;
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
+import io.github.rxue.investmentutility.util.Util;
 import io.github.rxue.investmentutility.vo.Money;
 import io.github.rxue.investmentutility.util.Failure;
 import io.github.rxue.investmentutility.util.Result;
@@ -13,6 +14,8 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.time.LocalDate;
 import java.util.*;
+
+import static io.github.rxue.investmentutility.util.Util.EURO;
 
 class SingleSecurityQuoteFetcher {
     private final V10QuoteSummaryFetcher quoteSummaryFetcher;
@@ -63,7 +66,7 @@ class SingleSecurityQuoteFetcher {
                     Money money = getQuotePrice(yahooMetricValues);
                     FormattedNumber priceValue = money.formattedNumber();
                     final String currency = money.currency();
-                    if ("EUR".equals(currency)) {
+                    if (EURO.equals(currency)) {
                         yield priceValue;
                     }
                     Double fxRate = getFxRateFromEuroTo(currency);

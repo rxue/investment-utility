@@ -26,4 +26,5 @@ public class Util {
         }
         return Integer.parseInt(backwardDays);
     }
+    public static String EURO = "EUR";
 }
