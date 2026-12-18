@@ -1,6 +1,6 @@
 package io.github.rxue.investmentutility.fx.ecb;
 
-import io.github.rxue.investmentutility.fx.DailyFxRateSeries;
+import io.github.rxue.investmentutility.util.DailyValueSeries;
 import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ class EcbDailyFxRateSeriesTest {
     private static final DailyValue JAN_5 = new DailyValue(LocalDate.of(2026, 1, 5), 1.1664);
 
     // sample rates start before the range; there is none on the holiday 1.1.2026 nor on the weekend 3.-4.1.2026
-    private final DailyFxRateSeries series = new EcbDailyFxRateSeries(
+    private final DailyValueSeries series = new EcbDailyFxRateSeries(
             new InclusiveDateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 5)),
             List.of(DEC_29, DEC_30, DEC_31, JAN_2, JAN_5));
 

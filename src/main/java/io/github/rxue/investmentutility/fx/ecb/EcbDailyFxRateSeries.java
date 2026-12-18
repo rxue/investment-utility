@@ -1,6 +1,6 @@
 package io.github.rxue.investmentutility.fx.ecb;
 
-import io.github.rxue.investmentutility.fx.DailyFxRateSeries;
+import io.github.rxue.investmentutility.util.DailyValueSeries;
 import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 
@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-final class EcbDailyFxRateSeries implements DailyFxRateSeries {
+final class EcbDailyFxRateSeries implements DailyValueSeries {
     private final InclusiveDateRange dateRange;
     private final List<DailyValue> values;
     private int index;

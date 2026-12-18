@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.fx.ecb;
 
-import io.github.rxue.investmentutility.fx.DailyFxRateSeries;
 import io.github.rxue.investmentutility.fx.FxRateFetcher;
+import io.github.rxue.investmentutility.util.DailyValueSeries;
 import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import tools.jackson.databind.ObjectMapper;
@@ -23,12 +23,12 @@ public class EcbFxRateFetcher implements FxRateFetcher {
     }
 
     @Override
-    public DailyFxRateSeries fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException, InterruptedException {
+    public DailyValueSeries fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException, InterruptedException {
         LocalDate startDate = inclusiveDateRange.from();
         ExchangeRates exchangeRates = exchangeRateFetcher.fetch(quoteCurrency, startDate, inclusiveDateRange.to());
         return toFxRateSeries(exchangeRates, inclusiveDateRange);
     }
-    private DailyFxRateSeries toFxRateSeries(ExchangeRates exchangeRates, InclusiveDateRange dateRange) {
+    private DailyValueSeries toFxRateSeries(ExchangeRates exchangeRates, InclusiveDateRange dateRange) {
         LocalDate[] dates = exchangeRates.structure().observationValues().stream()
                 .map(ExchangeRates.Structure.ObservationValue::id)
                 .toArray(LocalDate[]::new);
