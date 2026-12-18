@@ -1,9 +1,8 @@
 package io.github.rxue.investmentutility.fx.ecb;
 
+import io.github.rxue.investmentutility.fx.DailyFxRateSeries;
 import io.github.rxue.investmentutility.fx.FxRateFetcher;
 import io.github.rxue.investmentutility.vo.DailyValue;
-import io.github.rxue.investmentutility.util.Failure.TechnicalError;
-import io.github.rxue.investmentutility.util.Result;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import tools.jackson.databind.ObjectMapper;
 
@@ -11,7 +10,6 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -25,34 +23,24 @@ public class EcbFxRateFetcher implements FxRateFetcher {
     }
 
     @Override
-    public Result<List<DailyValue<Double>>> fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) {
-        try {
-            return new Result.Success<>(fetchRatesFromEuroToOrThrow(quoteCurrency, inclusiveDateRange));
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return new TechnicalError("Task canceled", e);
-        } catch (IOException e) {
-            return new TechnicalError("Network connection error", e);
-        }
-    }
-
-    @Override
-    public List<DailyValue<Double>> fetchRatesFromEuroToOrThrow(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException,InterruptedException{
+    public DailyFxRateSeries fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException, InterruptedException {
         LocalDate startDate = inclusiveDateRange.from();
         ExchangeRates exchangeRates = exchangeRateFetcher.fetch(quoteCurrency, startDate, inclusiveDateRange.to());
-        return toValueSeries(exchangeRates, inclusiveDateRange.to());
+        return toFxRateSeries(exchangeRates, inclusiveDateRange);
     }
-
-    private List<DailyValue<Double>> toValueSeries(ExchangeRates exchangeRates, LocalDate inclusiveEndDate) {
+    private DailyFxRateSeries toFxRateSeries(ExchangeRates exchangeRates, InclusiveDateRange dateRange) {
         LocalDate[] dates = exchangeRates.structure().observationValues().stream()
                 .map(ExchangeRates.Structure.ObservationValue::id)
                 .toArray(LocalDate[]::new);
         Map<String,Double[]> series = exchangeRates.dataSet().seriesObservations();
-        List<DailyValue<Double>> result = new ArrayList<>();
+        List<DailyValue> result = new ArrayList<>();
         for (int i = 0; i < series.size(); i++) {
-            result.add(new DailyValue<>(dates[i], series.get(i + "")[0]));
+            Double value  = series.get(i + "")[0];
+            if (value != null)
+                result.add(new DailyValue(dates[i], value));
         }
-        return Collections.unmodifiableList(result);
+        return new EcbDailyFxRateSeries(dateRange, result);
     }
+
 
 }

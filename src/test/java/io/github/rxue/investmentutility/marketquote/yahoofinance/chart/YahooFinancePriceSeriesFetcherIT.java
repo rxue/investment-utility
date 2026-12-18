@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.chart;
 
 import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
-import io.github.rxue.investmentutility.vo.DailyDouble;
+import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -29,8 +29,8 @@ class YahooFinancePriceSeriesFetcherIT {
         // Friday 2.1.2026 and Monday 5.1.2026, the weekend in between has no close
         InclusiveDateRange dateRange = new InclusiveDateRange(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 1, 2));
         DailyPriceSeries series = fetcher.fetchClosePrices("PFE", dateRange);
-        Iterator<DailyDouble> seriesIterator = series.iterator();
-        DailyDouble firstValue = seriesIterator.next();
+        Iterator<DailyValue> seriesIterator = series.iterator();
+        DailyValue firstValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026,1,2), firstValue.date(), "Friday");
         assertEquals(25.1800, firstValue.value(), DELTA);
         assertFalse(seriesIterator.hasNext());

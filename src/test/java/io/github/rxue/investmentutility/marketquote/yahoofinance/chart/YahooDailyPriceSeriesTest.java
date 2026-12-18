@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.chart;
 
 import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
-import io.github.rxue.investmentutility.vo.DailyDouble;
+import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import org.junit.jupiter.api.Test;
 
@@ -29,20 +29,20 @@ public class YahooDailyPriceSeriesTest {
         };
         double[] closes = {24.90, 25.18, 25.17, 25.43};
         DailyPriceSeries series = new YahooDailyPriceSeries(dateRange, "USD", timestamps, closes);
-        Iterator<DailyDouble> seriesIterator = series.iterator();
-        DailyDouble firstValue = seriesIterator.next();
+        Iterator<DailyValue> seriesIterator = series.iterator();
+        DailyValue firstValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 2), firstValue.date(), "Friday");
         assertEquals(25.18, firstValue.value());
-        DailyDouble secondValue = seriesIterator.next();
+        DailyValue secondValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 3), secondValue.date(), "Saturday");
         assertEquals(25.18, secondValue.value());
-        DailyDouble thirdValue = seriesIterator.next();
+        DailyValue thirdValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 4), thirdValue.date(), "Sunday");
         assertEquals(25.18, thirdValue.value());
-        DailyDouble fourthValue = seriesIterator.next();
+        DailyValue fourthValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 5), fourthValue.date(), "Monday");
         assertEquals(25.17, fourthValue.value());
-        DailyDouble fifthValue = seriesIterator.next();
+        DailyValue fifthValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 6), fifthValue.date(), "Tuesday");
         assertEquals(25.43, fifthValue.value());
         assertFalse(seriesIterator.hasNext());
@@ -58,11 +58,11 @@ public class YahooDailyPriceSeriesTest {
         };
         double[] closes = {24.90, 25.18};
         DailyPriceSeries series = new YahooDailyPriceSeries(dateRange, "USD", timestamps, closes);
-        Iterator<DailyDouble> seriesIterator = series.iterator();
-        DailyDouble firstValue = seriesIterator.next();
+        Iterator<DailyValue> seriesIterator = series.iterator();
+        DailyValue firstValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 1), firstValue.date());
         assertEquals(24.90, firstValue.value());
-        DailyDouble secondValue = seriesIterator.next();
+        DailyValue secondValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 2), secondValue.date());
         assertEquals(25.18, secondValue.value());
         assertFalse(seriesIterator.hasNext());
@@ -78,11 +78,11 @@ public class YahooDailyPriceSeriesTest {
         };
         double[] closes = {24.90, 25.18};
         DailyPriceSeries series = new YahooDailyPriceSeries(dateRange, "USD", timestamps, closes);
-        Iterator<DailyDouble> seriesIterator = series.iterator();
-        DailyDouble firstValue = seriesIterator.next();
+        Iterator<DailyValue> seriesIterator = series.iterator();
+        DailyValue firstValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 2), firstValue.date(), "Friday");
         assertEquals(25.18, firstValue.value());
-        DailyDouble secondValue = seriesIterator.next();
+        DailyValue secondValue = seriesIterator.next();
         assertEquals(LocalDate.of(2026, 1, 3), secondValue.date(), "Saturday");
         assertEquals(25.18, secondValue.value());
         assertFalse(seriesIterator.hasNext());

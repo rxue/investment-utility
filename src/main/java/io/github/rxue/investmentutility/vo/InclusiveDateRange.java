@@ -10,4 +10,7 @@ public record InclusiveDateRange(LocalDate from, LocalDate to) {
         if (from.isAfter(to))
             throw new IllegalArgumentException(from + " is after " + to);
     }
+    public boolean contains(LocalDate date) {
+        return !from.isAfter(date) && !to.isBefore(date);
+    }
 }

@@ -1,7 +1,7 @@
 package io.github.rxue.investmentutility.marketquote.yahoofinance.chart;
 
 import io.github.rxue.investmentutility.marketquote.DailyPriceSeries;
-import io.github.rxue.investmentutility.vo.DailyDouble;
+import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 
 import java.time.LocalDate;
@@ -30,7 +30,7 @@ final class YahooDailyPriceSeries implements DailyPriceSeries {
 
 
     @Override
-    public Iterator<DailyDouble> iterator() {
+    public Iterator<DailyValue> iterator() {
         return new Iterator<>() {
             private LocalDate currentDate = dateRange.from();
             private int valueIndex = 0;
@@ -41,9 +41,9 @@ final class YahooDailyPriceSeries implements DailyPriceSeries {
             }
 
             @Override
-            public DailyDouble next() {
+            public DailyValue next() {
                 valueIndex = moveIndex();
-                DailyDouble result = new DailyDouble(currentDate, values[valueIndex]);
+                DailyValue result = new DailyValue(currentDate, values[valueIndex]);
                 currentDate = currentDate.plusDays(1);
                 return result;
             }

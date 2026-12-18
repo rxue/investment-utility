@@ -90,7 +90,7 @@ class SingleSecurityQuoteFetcher {
         if (cachedRate != null) {
             return cachedRate;
         }
-        Double rate = fxRateFetcher.fetchRateFromEuroToOrThrow(currency, LocalDate.now()).value();
+        Double rate = fxRateFetcher.fetchRateFromEuroTo(currency, LocalDate.now()).value();
         fxRateCache.put(currency, rate);
         return rate;
     }
