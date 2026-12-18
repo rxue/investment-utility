@@ -4,6 +4,7 @@ import io.github.rxue.investmentutility.util.JsonContentConverter;
 import io.github.rxue.investmentutility.util.RequestSender;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.DoubleNode;
 
 import java.io.IOException;
 import java.net.URI;
@@ -11,6 +12,8 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.stream.DoubleStream;
+import java.util.stream.LongStream;
 
 class Query1V8PriceChartFetcher {
     private static final String URL_PREFIX = "https://query1.finance.yahoo.com/v8/finance/chart/";
@@ -54,24 +57,26 @@ class Query1V8PriceChartFetcher {
         private Chart.Result toResult(JsonNode result) {
             JsonNode meta = result.path("meta");
             // epoch seconds of each trading session's open, at the same index as its close
-            long[] timestamps = new long[result.path("timestamp").size()];
-            for (int i = 0; i < timestamps.length; i++) {
-                timestamps[i] = result.path("timestamp").path(i).asLong();
-            }
             // closes arrive as doubles such as 342.3699951171875; priceHint is the number of decimals the price is quoted with
-            int scale = meta.path("priceHint").asInt(2);
+            //int scale = meta.path("priceHint").asInt(2);
 
             JsonNode indicators = result.path("indicators");
             JsonNode closeNodes = indicators.path("quote").path(0).path("close");
-            double[] closes = new double[closeNodes.size()];
-            for (int i = 0; i < closes.length; i++) {
+            JsonNode timestamp = result.path("timestamp");
+            DoubleStream.Builder closePriceStreamBuilder = DoubleStream.builder();
+            LongStream.Builder timestampStreamBuilder = LongStream.builder();
+            for (int i = 0; i < closeNodes.size(); i++) {
                 JsonNode close = closeNodes.path(i);
                 // the close is null for a day without trades; it is kept as null so that it stays aligned with its timestamp
-                closes[i] = close.isNumber() ? close.doubleValue() : null;
+                if (close instanceof DoubleNode d) {
+                    closePriceStreamBuilder.add(d.doubleValue());
+                    timestampStreamBuilder.add(timestamp.path(i).asLong());
+                }
             }
             return new Chart.Result(new Chart.Meta(meta.path("currency").asString(), meta.path("regularMarketTime").asLong()),
-                    timestamps,
-                    new Chart.Indicators(new Chart.Quote(closes), parseAdjustedClosePrices(indicators.path("adjclose"))));
+                    timestampStreamBuilder.build().toArray(),
+                    new Chart.Indicators(new Chart.Quote(closePriceStreamBuilder.build().toArray()),
+                            parseAdjustedClosePrices(indicators.path("adjclose"))));
         }
         /**
          * @param adjCloses the {@code indicators.adjclose} node, shaped {@code [ { "adjclose": [ ... ] } ] }
@@ -80,12 +85,13 @@ class Query1V8PriceChartFetcher {
          */
         private static double[] parseAdjustedClosePrices(JsonNode adjCloses) {
             JsonNode adjCloseNodes = adjCloses.path(0).path("adjclose");
-            double[] adjustedCloses = new double[adjCloseNodes.size()];
-            for (int i = 0; i < adjustedCloses.length; i++) {
+            DoubleStream.Builder adjustedClosePriceStreamBuilder = DoubleStream.builder();
+            for (int i = 0; i < adjCloseNodes.size(); i++) {
                 JsonNode adjClose = adjCloseNodes.path(i);
-                adjustedCloses[i] = adjClose.isNumber() ? adjClose.doubleValue() : null;
+                if (adjClose instanceof DoubleNode d)
+                    adjustedClosePriceStreamBuilder.add(d.doubleValue());
             }
-            return adjustedCloses;
+            return adjustedClosePriceStreamBuilder.build().toArray();
         }
     }
 }

@@ -35,5 +35,32 @@ class YahooFinancePriceSeriesFetcherIT {
         assertEquals(25.1800, firstValue.value(), DELTA);
         assertFalse(seriesIterator.hasNext());
     }
+    @Test
+    void fetchClosePrices_of_novo_nordisk() {
+        // Yahoo has a timestamp for Monday 23.3.2026 but its close is null
+        final LocalDate start = LocalDate.of(2026, 3, 23);
+        final LocalDate today = LocalDate.now();
+        DailyPriceSeries series = fetcher.fetchClosePrices("NOVO-B.CO", new InclusiveDateRange(start, today));
+        assertEquals("DKK", series.currency());
+        Iterator<DailyValue> seriesIterator = series.iterator();
+        // the null close is skipped, the close of Friday 20.3.2026 is carried forward
+        assertDailyValue(LocalDate.of(2026, 3, 23), 237.45, seriesIterator.next());
+        assertDailyValue(LocalDate.of(2026, 3, 24), 238.0, seriesIterator.next());
+        assertDailyValue(LocalDate.of(2026, 3, 25), 235.8, seriesIterator.next());
+        assertDailyValue(LocalDate.of(2026, 3, 26), 238.45, seriesIterator.next());
+        LocalDate expectedDate = LocalDate.of(2026, 3, 27);
+        while (seriesIterator.hasNext()) {
+            DailyValue dailyValue = seriesIterator.next();
+            assertEquals(expectedDate, dailyValue.date());
+            assertTrue(dailyValue.value() > 0, "close on " + dailyValue.date());
+            expectedDate = expectedDate.plusDays(1);
+        }
+        assertEquals(today.plusDays(1), expectedDate, "series ends today");
+    }
+
+    private static void assertDailyValue(LocalDate expectedDate, double expectedValue, DailyValue actual) {
+        assertEquals(expectedDate, actual.date());
+        assertEquals(expectedValue, actual.value(), DELTA);
+    }
 
 }
