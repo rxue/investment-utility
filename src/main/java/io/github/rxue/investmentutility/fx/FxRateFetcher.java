@@ -20,7 +20,7 @@ public interface FxRateFetcher {
         try {
             return fetchRatesFromEuroToOrThrows(quoteCurrency, dateRang);
         } catch (IOException | InterruptedException e) {
-            throw new FxRateFetchException(e);
+            throw new FxRateFetchException(quoteCurrency, e);
         }
     }
 
