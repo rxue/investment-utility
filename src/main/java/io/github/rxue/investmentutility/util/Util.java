@@ -27,7 +27,7 @@ public class Util {
         return Integer.parseInt(backwardDays);
     }
     public static int getBackwardDays() {
-        return getIntPropertyValue("utility.backward-days", 5);
+        return getIntPropertyValue("utility.fetch.backward-days", 5);
     }
     public static String EURO = "EUR";
 }
