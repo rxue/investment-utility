@@ -19,7 +19,10 @@ public interface FxRateFetcher {
     default DailyValueSeries fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange dateRang) {
         try {
             return fetchRatesFromEuroToOrThrows(quoteCurrency, dateRang);
-        } catch (IOException | InterruptedException e) {
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new FxRateFetchException(quoteCurrency, e);
+        } catch (IOException e) {
             throw new FxRateFetchException(quoteCurrency, e);
         }
     }
