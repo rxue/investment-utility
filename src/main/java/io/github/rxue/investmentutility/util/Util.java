@@ -19,12 +19,15 @@ public class Util {
         }
         return p;
     }
-    public static int getBackwardDays() {
-        String backwardDays = System.getProperty("utility.backward-days");
+    public static int getIntPropertyValue(String property, int defaultValue) {
+        String backwardDays = System.getProperty(property);
         if (backwardDays == null) {
-            backwardDays = PROPS.getProperty("utility.backward-days", "4");
+            backwardDays = PROPS.getProperty(property, defaultValue + "");
         }
         return Integer.parseInt(backwardDays);
+    }
+    public static int getBackwardDays() {
+        return getIntPropertyValue("utility.backward-days", 5);
     }
     public static String EURO = "EUR";
 }
