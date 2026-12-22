@@ -23,10 +23,10 @@ class SingleSecurityQuoteFetcher {
     private final Set<YahooQuoteMetric> yahooQuoteMetrics;
     private final FxRateFetcher fxRateFetcher;
     private Map<String,Double> fxRateCache;
-    SingleSecurityQuoteFetcher(HttpClient httpClient, ObjectMapper objectMapper,
+    SingleSecurityQuoteFetcher(HttpClient httpClient, int requestTimeoutSeconds, ObjectMapper objectMapper,
                                SequencedSet<QuoteMetric> quoteMetrics,
                                Map<String,Double> fxRateCache) {
-        this.quoteSummaryFetcher = new V10QuoteSummaryFetcher(httpClient, objectMapper);
+        this.quoteSummaryFetcher = new V10QuoteSummaryFetcher(httpClient, requestTimeoutSeconds, objectMapper);
         this.quoteMetrics = quoteMetrics;
         this.yahooQuoteMetrics = getYahooQuoteMetric(quoteMetrics);
         this.fxRateFetcher = new EcbFxRateFetcher(httpClient,objectMapper);

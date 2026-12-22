@@ -25,7 +25,7 @@ class SingleSecurityQuoteFetcherIT {
 
     @Test
     void fetch_regular_market_price() {
-        SingleSecurityQuoteFetcher fetcher = new SingleSecurityQuoteFetcher(httpClient, new ObjectMapper(),
+        SingleSecurityQuoteFetcher fetcher = new SingleSecurityQuoteFetcher(httpClient, 10, new ObjectMapper(),
                 new LinkedHashSet<>(List.of(QuoteMetric.REGULAR_MARKET_PRICE)), new HashMap<>());
 
         Result<Comparable<?>[]> result = fetcher.fetch("PFE");

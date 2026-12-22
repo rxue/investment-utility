@@ -22,7 +22,7 @@ class YahooFinancePriceSeriesFetcherIT {
             .build();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final YahooPriceSeriesFetcher fetcher =
-            new YahooPriceSeriesFetcher(new Query1V8PriceChartFetcher(httpClient, objectMapper));
+            new YahooPriceSeriesFetcher(new Query1V8PriceChartFetcher(httpClient, 15, objectMapper));
 
     @Test
     void fetchClosePrices_2_trading_days() {

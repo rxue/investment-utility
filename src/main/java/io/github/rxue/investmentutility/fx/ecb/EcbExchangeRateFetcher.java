@@ -14,11 +14,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+
 class EcbExchangeRateFetcher {
     private final RequestSender requestSender;
     private final JsonContentConverter<ExchangeRates> exchangeRatesConverter;
-    EcbExchangeRateFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
-        this.requestSender = new RequestSender(httpClient);
+    EcbExchangeRateFetcher(HttpClient httpClient, int requestTimeoutSeconds, ObjectMapper objectMapper) {
+        this.requestSender = new RequestSender(httpClient, requestTimeoutSeconds);
         this.exchangeRatesConverter = new ExchangeRatesConverter(objectMapper);
     }
 

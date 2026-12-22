@@ -29,5 +29,8 @@ public class Util {
     public static int getBackwardDays() {
         return getIntPropertyValue("utility.fetch.backward-days", 5);
     }
+    public static int getRequestTimeoutSeconds() {
+        return getIntPropertyValue("utility.http.timeout.second", 15);
+    }
     public static String EURO = "EUR";
 }

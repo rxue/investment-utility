@@ -13,10 +13,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static io.github.rxue.investmentutility.util.Util.getRequestTimeoutSeconds;
+
 public class EcbFxRateFetcher implements FxRateFetcher {
     private final EcbExchangeRateFetcher exchangeRateFetcher;
     public EcbFxRateFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
-        exchangeRateFetcher = new EcbExchangeRateFetcher(httpClient, objectMapper);
+        exchangeRateFetcher = new EcbExchangeRateFetcher(httpClient, getRequestTimeoutSeconds(), objectMapper);
     }
     public EcbFxRateFetcher(HttpClient httpClient) {
         this(httpClient, new ObjectMapper());

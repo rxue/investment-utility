@@ -24,8 +24,8 @@ class V10QuoteSummaryFetcher {
         this.summaryRequestSender = summaryRequestSender;
         this.objectMapper = objectMapper;
     }
-    V10QuoteSummaryFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
-        this(new SummaryRequestSender(httpClient), objectMapper);
+    V10QuoteSummaryFetcher(HttpClient httpClient, int requestTimeoutSeconds, ObjectMapper objectMapper) {
+        this(new SummaryRequestSender(httpClient, requestTimeoutSeconds), objectMapper);
     }
 
     /**

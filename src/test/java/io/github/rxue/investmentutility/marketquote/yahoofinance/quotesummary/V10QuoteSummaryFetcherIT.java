@@ -25,7 +25,7 @@ class V10QuoteSummaryFetcherIT {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
     private final V10QuoteSummaryFetcher fetcher =
-            new V10QuoteSummaryFetcher(httpClient, new ObjectMapper());
+            new V10QuoteSummaryFetcher(httpClient, 10, new ObjectMapper());
 
     @Test
     void fetch_us_stock() {

@@ -22,8 +22,8 @@ class SummaryRequestSender {
     private static final int TOO_MANY_REQUESTS = 429;
     private final RequestSender requestSender;
     private volatile String crumb;
-    SummaryRequestSender(HttpClient httpClient) {
-        this.requestSender = new RequestSender(httpClient);
+    SummaryRequestSender(HttpClient httpClient, int requestTimeoutSeconds) {
+        this.requestSender = new RequestSender(httpClient, requestTimeoutSeconds);
     }
 
     String getCrumb() throws IOException, InterruptedException {

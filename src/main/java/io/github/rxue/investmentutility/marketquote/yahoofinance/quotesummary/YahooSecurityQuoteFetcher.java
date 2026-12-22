@@ -11,9 +11,11 @@ import tools.jackson.databind.ObjectMapper;
 import java.net.http.HttpClient;
 import java.util.*;
 
+import static io.github.rxue.investmentutility.util.Util.getRequestTimeoutSeconds;
+
 public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
     private final HttpClient httpClient;
-
+    private static final int REQUEST_TIMEOUT_IN_SECOND = getRequestTimeoutSeconds();
     /**
      * @param httpClient must keep cookies, since Yahoo's crumb is bound to the cookie it sets
      */
@@ -34,7 +36,7 @@ public class YahooSecurityQuoteFetcher implements SecurityQuoteFetcher {
     public Pair<Map<String,Failure>,MetricValueTable> fetch(SequencedSet<String> yahooSymbols, SequencedSet<QuoteMetric> quoteMetrics) {
         Map<String,Failure> securitiesFailedInFetch = new HashMap<>();
         MetricValueTable.Builder successResult = new MetricValueTable.Builder(quoteMetrics);
-        SingleSecurityQuoteFetcher singleFetcher = new SingleSecurityQuoteFetcher(httpClient,
+        SingleSecurityQuoteFetcher singleFetcher = new SingleSecurityQuoteFetcher(httpClient, REQUEST_TIMEOUT_IN_SECOND,
                 new ObjectMapper(),
                 quoteMetrics,
                 new HashMap<>());

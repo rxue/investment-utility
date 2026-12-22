@@ -13,6 +13,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
+import static io.github.rxue.investmentutility.util.Util.getRequestTimeoutSeconds;
+
 public class YahooPriceSeriesFetcher implements PriceSeriesFetcher {
     private final Query1V8PriceChartFetcher chartFetcher;
 
@@ -21,7 +23,7 @@ public class YahooPriceSeriesFetcher implements PriceSeriesFetcher {
     }
 
     public YahooPriceSeriesFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
-        this(new Query1V8PriceChartFetcher(httpClient, objectMapper));
+        this(new Query1V8PriceChartFetcher(httpClient, getRequestTimeoutSeconds(), objectMapper));
     }
 
     @Override

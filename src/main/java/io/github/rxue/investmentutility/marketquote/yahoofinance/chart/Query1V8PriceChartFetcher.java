@@ -20,8 +20,8 @@ class Query1V8PriceChartFetcher {
 
     private final RequestSender requestSender;
     private final ChartDataConverter chartDataConverter;
-    public Query1V8PriceChartFetcher(HttpClient httpClient, ObjectMapper objectMapper) {
-        this.requestSender = new RequestSender(httpClient);
+    public Query1V8PriceChartFetcher(HttpClient httpClient, int requestTimeoutSeconds, ObjectMapper objectMapper) {
+        this.requestSender = new RequestSender(httpClient, requestTimeoutSeconds);
         this.chartDataConverter = new ChartDataConverter(objectMapper);
     }
 
