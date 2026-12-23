@@ -1,5 +1,6 @@
 package io.github.rxue.investmentutility.fx.ecb;
 
+import io.github.rxue.investmentutility.fx.FxRateList;
 import io.github.rxue.investmentutility.util.DailyValueSeries;
 import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
@@ -13,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 // a separate thread is needed for the timeout to stop waiting for a lookup that never ends
 @Timeout(value = 2, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-class EcbDailyFxRateSeriesTest {
+class FxRateListTest {
     private static final DailyValue DEC_29 = new DailyValue(LocalDate.of(2025, 12, 29), 1.1766);
     private static final DailyValue DEC_30 = new DailyValue(LocalDate.of(2025, 12, 30), 1.1757);
     private static final DailyValue DEC_31 = new DailyValue(LocalDate.of(2025, 12, 31), 1.1750);
@@ -21,7 +22,7 @@ class EcbDailyFxRateSeriesTest {
     private static final DailyValue JAN_5 = new DailyValue(LocalDate.of(2026, 1, 5), 1.1664);
 
     // sample rates start before the range; there is none on the holiday 1.1.2026 nor on the weekend 3.-4.1.2026
-    private final DailyValueSeries series = new EcbDailyFxRateSeries(
+    private final DailyValueSeries series = new FxRateList(
             new InclusiveDateRange(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 5)),
             List.of(DEC_29, DEC_30, DEC_31, JAN_2, JAN_5));
 

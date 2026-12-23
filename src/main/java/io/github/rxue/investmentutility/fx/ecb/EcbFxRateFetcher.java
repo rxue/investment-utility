@@ -1,6 +1,7 @@
 package io.github.rxue.investmentutility.fx.ecb;
 
 import io.github.rxue.investmentutility.fx.FxRateFetcher;
+import io.github.rxue.investmentutility.fx.FxRateList;
 import io.github.rxue.investmentutility.util.DailyValueSeries;
 import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
@@ -41,7 +42,7 @@ public class EcbFxRateFetcher implements FxRateFetcher {
             if (value != null)
                 result.add(new DailyValue(dates[i], value));
         }
-        return new EcbDailyFxRateSeries(dateRange, result);
+        return new FxRateList(dateRange, result);
     }
 
 
