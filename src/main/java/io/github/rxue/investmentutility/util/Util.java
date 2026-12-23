@@ -30,7 +30,7 @@ public class Util {
         return getIntPropertyValue("utility.fetch.backward-days", 5);
     }
     public static int getRequestTimeoutSeconds() {
-        return getIntPropertyValue("utility.http.request.timeout.second", 15);
+        return getIntPropertyValue("utility.http.request.timeout.second", 20);
     }
     public static String EURO = "EUR";
 }

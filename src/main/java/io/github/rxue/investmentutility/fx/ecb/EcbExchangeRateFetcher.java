@@ -19,7 +19,8 @@ class EcbExchangeRateFetcher {
     private final RequestSender requestSender;
     private final JsonContentConverter<ExchangeRates> exchangeRatesConverter;
     EcbExchangeRateFetcher(HttpClient httpClient, int requestTimeoutSeconds, ObjectMapper objectMapper) {
-        this.requestSender = new RequestSender(httpClient, requestTimeoutSeconds);
+        this.requestSender = new RequestSender(httpClient, requestTimeoutSeconds,
+                Map.of("Accept", "application/vnd.sdmx.data+json;version=1.0.0-wd"));
         this.exchangeRatesConverter = new ExchangeRatesConverter(objectMapper);
     }
 
@@ -37,8 +38,22 @@ class EcbExchangeRateFetcher {
         URI uri = URI.create(String.format("https://data-api.ecb.europa.eu/service/data/EXR/D.%s.EUR.SP00.A", currency)
                 + "?startPeriod=" + startPeriod + "&endPeriod=" + endPeriod + "&format=jsondata");
         HttpResponse<String> response = requestSender.send(uri);
+        requireJson(response);
         return exchangeRatesConverter.to(response.body());
     }
+
+    /**
+     * ECB, or the gateway in front of it, answers with an HTML or XML page when the service is unavailable
+     */
+    private static void requireJson(HttpResponse<String> response) throws IOException {
+        String contentType = response.headers().firstValue("Content-Type").orElse("");
+        if (response.statusCode() == 200 && contentType.contains("json"))
+            return;
+        String body = response.body();
+        throw new IOException("Unexpected response from " + response.uri() + ", status " + response.statusCode()
+                + ", content type '" + contentType + "': " + body.substring(0, Math.min(body.length(), 300)));
+    }
+
     private class ExchangeRatesConverter implements JsonContentConverter<ExchangeRates> {
         private final ObjectMapper objectMapper;
 
