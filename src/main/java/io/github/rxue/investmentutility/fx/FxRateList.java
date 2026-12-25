@@ -19,7 +19,7 @@ public final class FxRateList implements DailyValueSeries {
         this.index = 0;
     }
 
-    List<DailyValue> values() {
+    public List<DailyValue> values() {
         return values;
     }
 
