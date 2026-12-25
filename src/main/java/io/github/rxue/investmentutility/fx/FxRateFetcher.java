@@ -15,8 +15,8 @@ public interface FxRateFetcher {
         DailyValueSeries result = fetchRatesFromEuroToOrThrows(quoteCurrency, new InclusiveDateRange(adjustedStartDate, date));
         return result.get(date);
     }
-    DailyValueSeries fetchRatesFromEuroToOrThrows(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException,InterruptedException;
-    default DailyValueSeries fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange dateRang) {
+    FxRateList fetchRatesFromEuroToOrThrows(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException,InterruptedException;
+    default FxRateList fetchRatesFromEuroTo(String quoteCurrency, InclusiveDateRange dateRang) {
         try {
             return fetchRatesFromEuroToOrThrows(quoteCurrency, dateRang);
         } catch (InterruptedException e) {

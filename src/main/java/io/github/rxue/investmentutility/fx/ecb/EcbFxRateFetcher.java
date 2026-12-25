@@ -26,12 +26,12 @@ public class EcbFxRateFetcher implements FxRateFetcher {
     }
 
     @Override
-    public DailyValueSeries fetchRatesFromEuroToOrThrows(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException, InterruptedException {
+    public FxRateList fetchRatesFromEuroToOrThrows(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException, InterruptedException {
         LocalDate startDate = inclusiveDateRange.from();
         ExchangeRates exchangeRates = exchangeRateFetcher.fetch(quoteCurrency, startDate, inclusiveDateRange.to());
         return toFxRateSeries(exchangeRates, inclusiveDateRange);
     }
-    private DailyValueSeries toFxRateSeries(ExchangeRates exchangeRates, InclusiveDateRange dateRange) {
+    private FxRateList toFxRateSeries(ExchangeRates exchangeRates, InclusiveDateRange dateRange) {
         LocalDate[] dates = exchangeRates.structure().observationValues().stream()
                 .map(ExchangeRates.Structure.ObservationValue::id)
                 .toArray(LocalDate[]::new);

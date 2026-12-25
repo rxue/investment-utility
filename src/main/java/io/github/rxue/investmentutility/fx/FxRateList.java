@@ -19,6 +19,10 @@ public final class FxRateList implements DailyValueSeries {
         this.index = 0;
     }
 
+    List<DailyValue> values() {
+        return values;
+    }
+
     /**
      *
      * @param date
