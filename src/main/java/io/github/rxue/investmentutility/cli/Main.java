@@ -13,6 +13,7 @@ public class Main implements Runnable {
     public static void main(String[] args) {
         int exitCode = new CommandLine(new Main())
                 .addSubcommand(new QuotesCommand())
+                .addSubcommand(new SettlementCalculationCommand())
                 .setCaseInsensitiveEnumValuesAllowed(true)
                 .execute(args);
         System.exit(exitCode);

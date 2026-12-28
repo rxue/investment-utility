@@ -3,6 +3,7 @@ package io.github.rxue.investmentutility.util;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.util.Properties;
 
 public class Util {
@@ -33,4 +34,11 @@ public class Util {
         return getIntPropertyValue("utility.http.request.timeout.second", 20);
     }
     public static String EURO = "EUR";
+    /**
+     * @param shareAmount positive when buying, negative when selling
+     * @return money to pay including the transaction charge; a negative value is money to receive
+     */
+    public static BigDecimal calculateSettlementAmount(BigDecimal price, int shareAmount, BigDecimal transactionCharge) {
+        return price.multiply(BigDecimal.valueOf(shareAmount)).add(transactionCharge);
+    }
 }
