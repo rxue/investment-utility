@@ -1,0 +1,190 @@
+investment-utility 2.0.17-beta - Release Notes
+==============================================
+
+These notes describe all changes since version 1.0 (2026-10-23).
+
+Version 2 is a redesign and is NOT backward compatible with version 1. See
+"Breaking changes" and "Migrating from 1.0" before upgrading.
+
+
+HIGHLIGHTS
+----------
+* Historical daily close and adjusted close prices from Yahoo Finance
+* Daily euro foreign exchange rates from the ECB for a whole date range
+* Yahoo ticker symbol lookup by ISIN
+* One failing security no longer discards the quotes of the others
+* New "settlement" command
+* Lots matching, bank account transactions and concurrent fetching removed
+
+
+NEW FEATURES
+------------
+Historical prices
+* PriceSeriesFetcher, implemented by YahooPriceSeriesFetcher, fetches the daily
+  prices of a ticker symbol for a date range:
+    - fetchClosePrices
+    - fetchAdjustedClosePrices (adjusted for splits and dividends)
+* The resulting DailyPriceSeries has the currency of the prices, can be
+  iterated day by day and can be queried by date. A day without a price, such
+  as a weekend or a holiday, gets the latest price before it.
+
+Foreign exchange rates
+* FxRateFetcher, implemented by EcbFxRateFetcher, now also fetches all the
+  daily rates of a date range, returned as an FxRateList:
+    - fetchRatesFromEuroTo throws the unchecked FxRateFetchException
+    - fetchRatesFromEuroToOrThrows throws the checked IOException and
+      InterruptedException
+* FxRateList can be queried by date. A date without a rate gets the latest rate
+  before it.
+
+Ticker symbol by ISIN
+* YahooTickerSymbolFetcher finds the Yahoo ticker symbol of an ISIN, e.g.
+  NOKIA.HE for FI0009000681:
+    - fetch(String) returns an empty Optional for an unknown ISIN
+    - fetch(SequencedSet) returns a map containing every given ISIN, with a
+      null value for an unknown one. It sends one request per ISIN.
+* If a security is listed on several exchanges, the listing that Yahoo ranks
+  first is returned.
+
+Quotes
+* SecurityQuoteFetcher, implemented by YahooSecurityQuoteFetcher, returns both
+  the failures by ticker symbol and a table of the fetched values.
+* A failure is either a ResponseError, with the HTTP status code and
+  description, or a TechnicalError, such as a network failure. After a
+  ResponseError the remaining securities are still fetched. After a
+  TechnicalError they are skipped and reported as failed.
+* MetricValueTable keeps the order of the given securities and metrics, and can
+  be sorted by a metric. Securities without a value for it come last.
+
+Settlement amount
+* Util.calculateSettlementAmount calculates the amount to pay or to receive for
+  a trade, including the transaction charge.
+
+Command line
+* New "settlement" command: asks for the price, share amount and transaction
+  charge, and prints the amount to pay or to receive.
+* "quotes" prints the ticker symbol as the first column.
+* "quotes" prints the ticker symbols in the order they were given.
+* "quotes" prints the quotes that succeeded even if others failed. The failures
+  go to standard error and the exit code is then 1.
+
+Configuration
+* Two settings can be given as Java system properties:
+    utility.http.request.timeout.second   HTTP request timeout, default 20
+    utility.fetch.backward-days           how many days before the requested
+                                          date to look for an earlier price or
+                                          rate, default 4
+
+
+BREAKING CHANGES
+----------------
+Removed without a replacement
+* Lots matching: the whole lotsmatching package, e.g. TradeMatcher,
+  TradeMatchResult, SellMatches and OpenLots
+* Bank account transactions: the whole vo.bankaccount.transaction package, e.g.
+  Trade, Deposit, Dividend and TransactionList
+* Concurrent fetching: ConcurrentQuoteFetcher, LegacyConcurrentQuoteFetcher and
+  the --concurrent option of the "quotes" command
+* The quote metrics TRAILING_PE, DIVIDEND_YIELD and DIVIDEND_PAYOUT_RATIO
+* The configurable report currency: prices can only be converted to euro
+
+Renamed quote metrics (Java API and "quotes" command)
+* COMPANY_NAME                            -> LONG_NAME
+* LATEST_MARKET_PRICE                     -> REGULAR_MARKET_PRICE
+* LATEST_MARKET_PRICE_IN_REPORT_CURRENCY  -> REGULAR_MARKET_PRICE_IN_EURO
+* REGULAR_MARKET_CHANGE_PERCENT is unchanged.
+
+Renamed or replaced classes
+* QuoteFetcher, BatchQuoteFetcher and
+  SingleQuoteFetcher                      -> SecurityQuoteFetcher
+* YahooFinanceQuoteFetcher                -> YahooSecurityQuoteFetcher, in the
+                                             package yahoofinance.quotesummary
+* MetricValuesList and QuoteMetricValues  -> MetricValueTable
+* ECBFxRateFetcher                        -> EcbFxRateFetcher
+* QuotePrice                              -> Money
+* NumberWithFormat                        -> FormattedNumber
+
+Changed behaviour
+* Prices and FX rates are double values instead of BigDecimal.
+* The price in euro is a FormattedNumber with 2 decimals and no currency. It was
+  a QuotePrice rounded to 4 decimals.
+* FxRateFetcher.fetchRate is replaced by fetchRateFromEuroTo. It returns a
+  DailyValue and throws the checked IOException and InterruptedException. For
+  EUR it now throws an IOException instead of returning 1.
+* YahooSecurityQuoteFetcher does not create an HTTP client. The given client
+  must keep cookies, see "Migrating from 1.0".
+* A failed quote is returned as a Failure instead of thrown as an exception.
+* MetricValues has no security id anymore, and its get method is now valueOf.
+* The column headers of the "quotes" command are the metric names, e.g.
+  LONG_NAME instead of Name.
+
+
+OTHER IMPROVEMENTS
+------------------
+* The Yahoo Finance session is also renewed after HTTP status 429 (too many
+  requests), not only after 401.
+* The FX rate of a currency is fetched only once per quote fetch.
+* The default HTTP request timeout is 20 seconds instead of 10.
+
+
+PROJECT
+-------
+* LICENSE file with the Apache License 2.0 added; the license is unchanged
+* Maven wrapper (mvnw) added
+* Unit and integration tests run every night in GitHub Actions
+* Java 21 is still required, and the library dependencies are unchanged
+
+
+KNOWN LIMITATIONS
+-----------------
+* Yahoo Finance has no official public API. The endpoints used may change or
+  limit the number of requests at any time.
+* YahooPriceSeriesFetcher does not report Yahoo's errors clearly: an unknown
+  ticker symbol causes a NullPointerException.
+* If one request fails in YahooTickerSymbolFetcher.fetch(SequencedSet), the
+  whole call fails and the symbols already found are lost.
+* FxRateList and the price series are not thread-safe.
+
+
+MIGRATING FROM 1.0
+------------------
+1. Stay on 1.0 if you need lots matching, bank account transactions, concurrent
+   fetching, P/E or dividend metrics, or a report currency other than euro.
+
+2. Rename the metrics in your code and scripts, for example
+
+     quotes COMPANY_NAME,LATEST_MARKET_PRICE AAPL,PFE
+
+   becomes
+
+     quotes LONG_NAME,REGULAR_MARKET_PRICE AAPL,PFE
+
+   and remove the --concurrent option.
+
+3. Replace the quote fetcher. In 1.0:
+
+     MetricValuesList values = new YahooFinanceQuoteFetcher("EUR")
+             .fetchAll(tickerSymbols, metrics);
+
+   In 2.0:
+
+     HttpClient httpClient = HttpClient.newBuilder()
+             .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+             .followRedirects(HttpClient.Redirect.NORMAL)
+             .build();
+     Pair<Map<String,Failure>, MetricValueTable> result =
+             new YahooSecurityQuoteFetcher(httpClient)
+                     .fetch(tickerSymbols, metrics);
+
+   Both arguments are now a SequencedSet, e.g. a LinkedHashSet. Check
+   result.left() for failures; result.right() has the values.
+
+4. Replace the FX rate fetcher. In 1.0:
+
+     Pair<LocalDate,BigDecimal> rate = new ECBFxRateFetcher(httpClient)
+             .fetchRate("EUR", "USD", date);
+
+   In 2.0:
+
+     DailyValue rate = new EcbFxRateFetcher(httpClient)
+             .fetchRateFromEuroTo("USD", date);
