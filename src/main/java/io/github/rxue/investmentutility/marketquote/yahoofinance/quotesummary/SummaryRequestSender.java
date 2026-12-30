@@ -10,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.TreeSet;
 
+import static io.github.rxue.investmentutility.util.Util.OK;
+
 /**
  * Note its strong statfulness: the crumb is only valid together with the A3 cookie held by the cookie handler of the
  * given HTTP client, so the crumb is fetched and used only through that client.
@@ -68,7 +70,7 @@ class SummaryRequestSender {
     private String doGetCrumb() throws IOException, InterruptedException {
         requestSender.send(URI.create(COOKIE_URL));
         HttpResponse<String> response = requestSender.send(URI.create(CRUMB_URL));
-        if (response.statusCode() != 200 || response.body().isBlank()) {
+        if (response.statusCode() != OK || response.body().isBlank()) {
             throw new IllegalStateException("Failed to get the Yahoo Finance crumb, status " + response.statusCode() + ": " + response.body());
         }
         return response.body();

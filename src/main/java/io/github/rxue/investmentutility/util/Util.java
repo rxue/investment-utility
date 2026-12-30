@@ -9,7 +9,7 @@ import java.util.Properties;
 public class Util {
     private Util() {}
     private static final Properties PROPS = load();
-
+    public static final int OK = 200;
     private static Properties load() {
         Properties p = new Properties();
         // library defaults
@@ -41,4 +41,5 @@ public class Util {
     public static BigDecimal calculateSettlementAmount(BigDecimal price, int shareAmount, BigDecimal transactionCharge) {
         return price.multiply(BigDecimal.valueOf(shareAmount)).add(transactionCharge);
     }
+
 }

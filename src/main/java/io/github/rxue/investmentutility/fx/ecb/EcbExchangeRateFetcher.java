@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import static io.github.rxue.investmentutility.util.Util.OK;
 
 class EcbExchangeRateFetcher {
     private final RequestSender requestSender;
@@ -47,7 +48,7 @@ class EcbExchangeRateFetcher {
      */
     private static void requireJson(HttpResponse<String> response) throws IOException {
         String contentType = response.headers().firstValue("Content-Type").orElse("");
-        if (response.statusCode() == 200 && contentType.contains("json"))
+        if (response.statusCode() == OK && contentType.contains("json"))
             return;
         String body = response.body();
         throw new IOException("Unexpected response from " + response.uri() + ", status " + response.statusCode()

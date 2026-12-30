@@ -12,11 +12,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.util.*;
 
+import static io.github.rxue.investmentutility.util.Util.OK;
 import static java.util.stream.Collectors.toSet;
 
 
 class V10QuoteSummaryFetcher {
-    private static final int OK = 200;
     private static final String QUOTE_PATH = "/quoteSummary/result/0/";
     private final SummaryRequestSender summaryRequestSender;
     private final ObjectMapper objectMapper;
