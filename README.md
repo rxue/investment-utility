@@ -8,7 +8,7 @@
 It currently provides:
 * **Market quotes** – fetches quote metrics of securities, such as company name, latest market price, trailing P/E and dividend yield, from Yahoo Finance. The latest market price can also be converted to a configured report currency.
 * **FX rates** – fetches foreign exchange rates published by the European Central Bank (ECB).
-* **Command line interface** – the `quotes` command prints the quote metrics of the given ticker symbols as a table, optionally sorted by one of the metrics.
+* **Command line interface** – the `quotes` command prints the quote metrics of the given ticker symbols as a table, optionally sorted by one of the metrics. The `settlement` command calculates the settlement amount of a trade.
 
 ## Example
 Print the name, latest market price, trailing P/E and dividend yield of Apple and Pfizer, sorted by trailing P/E:
@@ -25,3 +25,22 @@ Apple Inc.   342.14 USD           39.24         0.32%
 Fetched in 0.943 seconds
 ```
 The ticker symbols can also be given as a path to a csv file, e.g. `tickers.csv`. They are fetched one after another; concurrent fetching is not supported.
+
+### Settlement amount
+The `settlement` command calculates the amount to pay or to receive for a trade, including the transaction charge:
+```bash
+mvn -q compile exec:java \
+  -Dexec.mainClass=io.github.rxue.investmentutility.cli.Main \
+  -Dexec.args="settlement"
+```
+It asks for the values one by one. For example, when buying 10 shares:
+```
+Price per share: 10.10
+Share amount (negative when selling): 10
+Transaction charge: 4.95
+Amount to pay: 105.95
+```
+When selling, give the share amount as a negative number. With `-10` in the example above, the last line is:
+```
+Amount to receive: 96.05
+```
