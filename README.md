@@ -7,6 +7,7 @@
 
 It currently provides:
 * **Market quotes** – fetches quote metrics of securities, such as company name, latest market price, trailing P/E and dividend yield, from Yahoo Finance. The latest market price can also be converted to a configured report currency.
+  London prices quoted in pence (`GBp`) are converted from pounds before the euro conversion. The same applies to other Yahoo minor units such as `ZAc` and `ILA`.
 * **FX rates** – fetches foreign exchange rates published by the European Central Bank (ECB).
 * **Command line interface** – the `quotes` command prints the quote metrics of the given ticker symbols as a table, optionally sorted by one of the metrics. The `settlement` command calculates the settlement amount of a trade.
 
