@@ -1,5 +1,5 @@
-investment-utility 2.0.17-beta - Release Notes
-==============================================
+investment-utility 2.0 - Release Notes
+======================================
 
 These notes describe all changes since version 1.0 (2026-10-23).
 
