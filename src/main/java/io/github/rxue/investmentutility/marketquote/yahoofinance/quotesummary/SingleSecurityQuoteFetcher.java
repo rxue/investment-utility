@@ -3,6 +3,7 @@ package io.github.rxue.investmentutility.marketquote.yahoofinance.quotesummary;
 import io.github.rxue.investmentutility.fx.FxRateFetcher;
 import io.github.rxue.investmentutility.fx.ecb.EcbFxRateFetcher;
 import io.github.rxue.investmentutility.marketquote.QuoteMetric;
+import io.github.rxue.investmentutility.marketquote.YahooCurrency;
 import io.github.rxue.investmentutility.util.Util;
 import io.github.rxue.investmentutility.vo.Money;
 import io.github.rxue.investmentutility.util.Failure;
@@ -65,12 +66,14 @@ class SingleSecurityQuoteFetcher {
                 case REGULAR_MARKET_PRICE_IN_EURO -> {
                     Money money = getQuotePrice(yahooMetricValues);
                     FormattedNumber priceValue = money.formattedNumber();
-                    final String currency = money.currency();
+                    final String yahooCurrency = money.currency();
+                    final String currency = YahooCurrency.majorCurrency(yahooCurrency);
+                    final double price = YahooCurrency.toMajorUnits(priceValue.rawValue(), yahooCurrency);
                     if (EURO.equals(currency)) {
-                        yield priceValue;
+                        yield FormattedNumber.ofMoney(price);
                     }
                     Double fxRate = getFxRateFromEuroTo(currency);
-                    double valueInEuro = priceValue.rawValue()/fxRate;
+                    double valueInEuro = price / fxRate;
                     yield FormattedNumber.ofMoney(valueInEuro);
                 }
             };
