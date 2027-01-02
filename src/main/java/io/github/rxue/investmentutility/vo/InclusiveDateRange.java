@@ -28,9 +28,9 @@ public record InclusiveDateRange(LocalDate from, LocalDate to) {
      */
     public Optional<InclusiveDateRange> gapTo(LocalDate date) {
         if (date.isBefore(from)) {
-            return Optional.of(new InclusiveDateRange(date, from));
+            return Optional.of(new InclusiveDateRange(date, from.minusDays(1)));
         } else if (date.isAfter(to)) {
-            return Optional.of(new InclusiveDateRange(to, date));
+            return Optional.of(new InclusiveDateRange(to.plusDays(1), date));
         }
         return Optional.empty();
     }
