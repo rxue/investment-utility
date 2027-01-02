@@ -3,6 +3,7 @@ package io.github.rxue.investmentutility.fx.ecb;
 import io.github.rxue.investmentutility.fx.FxRateFetcher;
 import io.github.rxue.investmentutility.fx.FxRateList;
 import io.github.rxue.investmentutility.util.DailyValueSeries;
+import io.github.rxue.investmentutility.util.Util;
 import io.github.rxue.investmentutility.vo.DailyValue;
 import io.github.rxue.investmentutility.vo.InclusiveDateRange;
 import tools.jackson.databind.ObjectMapper;
@@ -27,7 +28,7 @@ public class EcbFxRateFetcher implements FxRateFetcher {
 
     @Override
     public FxRateList fetchRatesFromEuroToOrThrows(String quoteCurrency, InclusiveDateRange inclusiveDateRange) throws IOException, InterruptedException {
-        LocalDate startDate = inclusiveDateRange.from();
+        LocalDate startDate = inclusiveDateRange.from().minusDays(Util.getBackwardDays());
         ExchangeRates exchangeRates = exchangeRateFetcher.fetch(quoteCurrency, startDate, inclusiveDateRange.to());
         return toFxRateSeries(exchangeRates, inclusiveDateRange);
     }
@@ -42,7 +43,22 @@ public class EcbFxRateFetcher implements FxRateFetcher {
             if (value != null)
                 result.add(new DailyValue(dates[i], value));
         }
-        return new FxRateList(dateRange, result);
+        return new FxRateList(dateRange, trim(result, dateRange.from()));
+    }
+
+    /**
+     * Removes the leading values that are not needed to get the value of the first date. The latest value on or
+     * before the first date is kept, because it is carried forward when the first date has no value of its own.
+     *
+     * @param extendedDailySeries values in ascending order of date, possibly starting before the first date
+     */
+    private static List<DailyValue> trim(List<DailyValue> extendedDailySeries, LocalDate firstDate) {
+        int start = 0;
+        while (start + 1 < extendedDailySeries.size()
+                && !extendedDailySeries.get(start + 1).date().isAfter(firstDate)) {
+            start++;
+        }
+        return extendedDailySeries.subList(start, extendedDailySeries.size());
     }
 
 
